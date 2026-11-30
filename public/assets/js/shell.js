@@ -1,0 +1,61 @@
+// Estrutura comum da área interna (barra lateral, sessão, navegação por hash)
+window.Shell = (() => {
+  const { api, esc, initials, ROLE_LABEL } = window.CAN1L;
+  const I = {
+    painel: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+    trilhas: '<path d="M4 19.5A2.5 2.5 0 016.5 17H20V3H6.5A2.5 2.5 0 004 5.5z"/><path d="M4 19.5A2.5 2.5 0 006.5 22H20v-5"/>',
+    agenda: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+    rotina: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>',
+    matilha: '<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>',
+    perfil: '<path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+    admin: '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+    membros: '<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M20 8v6M23 11h-6"/>',
+    candidaturas: '<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>',
+    auditoria: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>',
+    video: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
+    site: '<path d="M3 12l9-9 9 9M5 10v10h14V10"/>',
+    sair: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>'
+  };
+  const icon = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[k] || ''}</svg>`;
+
+  async function start({ page, items, onView, requireStaff }) {
+    let me;
+    try { me = (await api('GET', '/api/me')).user; } catch { location.replace('/entrar'); return null; }
+    const staff = ['admin', 'gestor'].includes(me.role) && me.status === 'ativo';
+    if (requireStaff && !staff) { location.replace('/membros'); return null; }
+
+    const side = document.getElementById('side');
+    const other = page === 'admin'
+      ? `<a href="/membros">${icon('trilhas')}Área do membro</a>`
+      : (staff ? `<a href="/admin">${icon('admin')}Administração</a>` : '');
+    side.innerHTML = `
+      <a href="/" class="brand"><img src="/assets/img/logo.jpg" alt=""><span><b>CAN<span>1</span>L</b><small>${page === 'admin' ? 'Administração' : 'Training Center'}</small></span></a>
+      <nav>
+        ${items.map(i => `<a href="#${i.id}" data-view="${i.id}">${icon(i.icon || i.id)}${esc(i.label)}</a>`).join('')}
+        <div class="sep"></div>
+        ${other}
+        <a href="/">${icon('site')}Ver o site</a>
+        <button id="logout">${icon('sair')}Sair</button>
+      </nav>
+      <div class="me">
+        <span class="avatar ${me.classe === 'CAT' ? 'cat' : 'dog'}">${initials(me.nickname)}</span>
+        <span><b>${esc(me.nickname)} ${me.classe ? `<span class="badge ${esc(me.classe)}">${esc(me.classe)}</span>` : ''}</b><small>${esc(ROLE_LABEL[me.role] || me.role)}</small></span>
+      </div>`;
+    document.getElementById('logout').addEventListener('click', async () => { await api('POST', '/api/auth/logout', {}); location.href = '/'; });
+    const menuBtn = document.getElementById('menuBtn');
+    if (menuBtn) menuBtn.addEventListener('click', () => side.classList.toggle('open'));
+    side.addEventListener('click', e => { if (e.target.closest('a[data-view]')) side.classList.remove('open'); });
+
+    function route() {
+      const v = (location.hash || '#' + items[0].id).slice(1);
+      const ok = items.some(i => i.id === v) ? v : items[0].id;
+      document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.id === 'v-' + ok));
+      side.querySelectorAll('a[data-view]').forEach(a => a.classList.toggle('on', a.dataset.view === ok));
+      window.scrollTo(0, 0);
+      onView && onView(ok);
+    }
+    addEventListener('hashchange', route);
+    return { me, staff, route, icon };
+  }
+  return { start, icon };
+})();

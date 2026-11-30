@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Administração — CAN1L eSports</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#050506">
+  <link rel="icon" href="/assets/img/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="mobile-top">
+  <a href="/" class="brand"><img src="/assets/img/logo.jpg" alt=""><span><b>CAN<span>1</span>L</b></span></a>
+  <button class="burger" id="menuBtn" style="display:grid" aria-label="Menu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 7h18M3 12h18M3 17h18"/></svg></button>
+</div>
+<div class="app">
+  <aside class="side" id="side"></aside>
+  <main class="main">
+
+    <section class="view" id="v-resumo">
+      <div class="topbar"><div><span class="kicker">Administração</span><h1 class="display metal">Comando da matilha</h1></div>
+        <button class="btn sm" data-open="addDialog">+ Cadastrar membro</button></div>
+      <div class="stats six">
+        <div class="stat"><small>Membros ativos</small><b id="kAtivos">—</b><span>na matilha</span></div>
+        <div class="stat"><small>DOGs</small><b id="kDogs" class="red">—</b><span>masculinos ativos</span></div>
+        <div class="stat"><small>CATs</small><b id="kCats">—</b><span>femininas ativas</span></div>
+        <div class="stat"><small>Aguardando aprovação</small><b id="kPend">—</b><span><a href="#membros" class="red">Revisar cadastros →</a></span></div>
+        <div class="stat"><small>Candidaturas novas</small><b id="kCand">—</b><span><a href="#candidaturas" class="red">Ver recrutamento →</a></span></div>
+        <div class="stat"><small>Treinos futuros</small><b id="kTreinos">—</b><span><a href="#agenda" class="red">Abrir agenda →</a></span></div>
+      </div>
+      <div class="box"><h3>Cadastros pendentes</h3><div id="pendList"></div></div>
+    </section>
+
+    <section class="view" id="v-membros">
+      <div class="topbar"><div><span class="kicker">Cadastro de membros</span><h1 class="display metal">Membros</h1></div>
+        <button class="btn sm" data-open="addDialog">+ Cadastrar membro</button></div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:space-between;margin-bottom:18px">
+        <div class="pill-filter" id="uFilter">
+          <button class="on" data-f="">Todos</button><button data-f="DOG">DOGs</button><button data-f="CAT">CATs</button>
+          <button data-f="pendente">Pendentes</button><button data-f="ativo">Ativos</button><button data-f="desligado">Desligados</button>
+        </div>
+        <input class="search" id="uSearch" placeholder="Buscar nickname ou e-mail" type="search">
+      </div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Membro</th><th>Classe</th><th>Função</th><th>Papel</th><th>Status</th><th>Trilhas</th><th></th></tr></thead>
+        <tbody id="uBody"></tbody>
+      </table></div>
+    </section>
+
+    <section class="view" id="v-candidaturas">
+      <div class="topbar"><div><span class="kicker">Recrutamento</span><h1 class="display metal">Candidaturas</h1></div></div>
+      <div id="cList"></div>
+    </section>
+
+    <section class="view" id="v-agenda">
+      <div class="topbar"><div><span class="kicker">Training Center</span><h1 class="display metal">Agenda de treinos</h1></div></div>
+      <div class="cols">
+        <div class="box"><h3>Treinos e scrims</h3><div id="aList"></div></div>
+        <div class="box"><h3>Novo treino</h3>
+          <form class="form" id="aForm">
+            <div class="field"><label for="a-t">Título</label><input id="a-t" name="titulo" maxlength="80" required placeholder="Ex.: Scrim semanal"></div>
+            <div class="field"><label for="a-tipo">Tipo</label><select id="a-tipo" name="tipo">
+              <option>Treino individual</option><option>Treino por função</option><option selected>Treino de squad</option><option>Scrim</option><option>Revisão de gameplay</option><option>Competição</option></select></div>
+            <div class="row">
+              <div class="field"><label for="a-d">Data</label><input id="a-d" type="date" name="data" required></div>
+              <div class="field"><label for="a-h">Horário</label><input id="a-h" type="time" name="hora" required></div>
+            </div>
+            <div class="row">
+              <div class="field"><label for="a-r">Responsável</label><input id="a-r" name="responsavel" maxlength="40"></div>
+              <div class="field"><label for="a-alvo">Para</label><select id="a-alvo" name="alvo"><option value="todos">Toda a matilha</option><option value="DOG">Somente DOGs</option><option value="CAT">Somente CATs</option></select></div>
+            </div>
+            <div class="field"><label for="a-desc">Descrição</label><textarea id="a-desc" name="descricao" maxlength="400"></textarea></div>
+            <div class="msg" id="aMsg" role="alert"></div>
+            <button class="btn" type="submit">Publicar na agenda</button>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <section class="view" id="v-videos">
+      <div class="topbar"><div><span class="kicker">Training Center</span><h1 class="display metal">Vídeos das trilhas</h1></div>
+        <p class="muted" style="max-width:440px;margin:0;font-size:14px">Cole o link do YouTube de cada aula. O vídeo continua hospedado no YouTube — o site só guarda o link. Vídeos <b style="color:#fff">não listados</b> funcionam e ficam fora das buscas.</p></div>
+      <div id="vList"></div>
+    </section>
+
+    <section class="view" id="v-auditoria">
+      <div class="topbar"><div><span class="kicker">Trilha de auditoria</span><h1 class="display metal">Registro de ações</h1></div></div>
+      <div class="table-wrap"><table class="table">
+        <thead><tr><th>Quando</th><th>Quem</th><th>Ação</th><th>Alvo</th></tr></thead>
+        <tbody id="logBody"></tbody>
+      </table></div>
+    </section>
+  </main>
+</div>
+
+<dialog id="addDialog">
+  <span class="kicker">Novo membro</span>
+  <h2 class="display metal" style="font-size:1.8rem;margin:12px 0 22px">Cadastrar na matilha</h2>
+  <form class="form" id="addForm">
+    <div class="field"><label>Classe</label>
+      <div class="class-pick">
+        <label><input type="radio" name="classe" value="DOG" checked><span class="opt dog"><b>DOG</b><small>Masculino</small></span></label>
+        <label><input type="radio" name="classe" value="CAT"><span class="opt cat"><b>CAT</b><small>Feminino</small></span></label>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field"><label for="n-nick">Nickname</label><input id="n-nick" name="nickname" maxlength="24" required></div>
+      <div class="field"><label for="n-role">Papel</label><select id="n-role" name="role"></select></div>
+    </div>
+    <div class="field"><label for="n-funcao">Função</label><select id="n-funcao" name="funcao"></select></div>
+    <div class="field"><label for="n-email">E-mail</label><input id="n-email" name="email" type="email" required></div>
+    <div class="field"><label for="n-pass">Senha provisória</label><input id="n-pass" name="password" type="text" minlength="8" required><div class="hint">Oriente o membro a trocar a senha em "Meu perfil".</div></div>
+    <div class="msg" id="addMsg" role="alert"></div>
+    <div style="display:flex;gap:12px"><button class="btn" type="submit">Cadastrar</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
+  </form>
+</dialog>
+
+<script src="/assets/js/common.js"></script>
+<script src="/assets/js/shell.js"></script>
+<script src="/assets/js/admin.js"></script>
+</body>
+</html>

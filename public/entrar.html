@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Área do membro — CAN1L eSports</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#050506">
+  <link rel="icon" href="/assets/img/logo.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="auth">
+  <div class="auth-art">
+    <a href="/" class="btn ghost sm back">← Voltar ao site</a>
+    <img src="/assets/img/logo.jpg" alt="CAN1L eSports">
+    <div class="quote">
+      <span class="kicker">Área restrita</span>
+      <p><span class="metal">Somente a matilha</span><br><span class="red">passa por aqui.</span></p>
+    </div>
+  </div>
+
+  <div class="auth-box">
+    <div class="inner">
+      <span class="kicker">CAN1L · Membros</span>
+      <h1 class="display metal" id="title">Entrar</h1>
+      <p class="muted" id="subtitle">Acesse o Training Center, a agenda e a matilha.</p>
+
+      <div class="tabs" role="tablist">
+        <button class="on" data-tab="login" role="tab" aria-selected="true">Entrar</button>
+        <button data-tab="cadastro" role="tab" aria-selected="false">Cadastrar</button>
+      </div>
+
+      <form class="form" id="loginForm" novalidate>
+        <div class="field"><label for="l-email">E-mail</label><input id="l-email" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="l-pass">Senha</label><input id="l-pass" name="password" type="password" autocomplete="current-password" required></div>
+        <div class="msg" id="loginMsg" role="alert"></div>
+        <button class="btn block" type="submit">Entrar <span class="arrow">→</span></button>
+      </form>
+
+      <form class="form" id="regForm" hidden novalidate>
+        <div class="field"><label>Sua classe na matilha</label>
+          <div class="class-pick">
+            <label><input type="radio" name="classe" value="DOG" required><span class="opt dog"><b>DOG</b><small>Masculino</small></span></label>
+            <label><input type="radio" name="classe" value="CAT"><span class="opt cat"><b>CAT</b><small>Feminino</small></span></label>
+          </div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="c-nick">Nickname</label><input id="c-nick" name="nickname" maxlength="24" required autocomplete="nickname"></div>
+          <div class="field"><label for="c-uid">UID Free Fire <span class="muted">(opcional)</span></label><input id="c-uid" name="uid" maxlength="20" inputmode="numeric"></div>
+        </div>
+        <div class="field"><label for="c-funcao">Função principal</label><select id="c-funcao" name="funcao"></select></div>
+        <div class="field"><label for="c-email">E-mail</label><input id="c-email" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="c-pass">Senha</label><input id="c-pass" name="password" type="password" autocomplete="new-password" minlength="8" required><div class="hint">Mínimo de 8 caracteres.</div></div>
+        <label class="check"><input type="checkbox" name="publico"> Quero aparecer no line-up público do site (nickname, classe e função).</label>
+        <label class="check"><input type="checkbox" name="maioridade"> Tenho 18 anos ou mais, ou autorização do meu responsável.</label>
+        <label class="check"><input type="checkbox" name="termos"> Aceito as regras de conduta da guilda e o uso dos meus dados para gestão da CAN1L.</label>
+        <div class="msg" id="regMsg" role="alert"></div>
+        <button class="btn block" type="submit">Solicitar entrada na matilha <span class="arrow">→</span></button>
+        <p class="muted" style="font-size:12.5px;margin:0">Seu acesso ao Training Center é liberado após aprovação da liderança.</p>
+      </form>
+    </div>
+  </div>
+</div>
+<script src="/assets/js/common.js"></script>
+<script src="/assets/js/auth.js"></script>
+</body>
+</html>

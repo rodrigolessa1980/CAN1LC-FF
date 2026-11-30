@@ -1,0 +1,415 @@
+/*
+ * CAN1L eSports — servidor do portal
+ * Node.js + Express. Dados em data/db.json (sem banco externo).
+ * Senhas guardadas apenas como hash bcrypt. Sessão em cookie HttpOnly assinado.
+ */
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const express = require('express');
+const bcrypt = require('bcryptjs');
+const TRILHAS = require('./trilhas');
+
+/* ---------- configuração (config.env ou .env) ---------- */
+const envPath = [path.join(__dirname, 'config.env'), path.join(__dirname, '.env')].find(f => fs.existsSync(f));
+if (envPath) {
+  for (const line of fs.readFileSync(envPath, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+    if (m && !(m[1] in process.env)) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+  }
+}
+const PORT = Number(process.env.PORT) || 3000;
+const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true';
+const DATA_DIR = path.join(__dirname, 'data');
+const DB_FILE = path.join(DATA_DIR, 'db.json');
+const SECRET_FILE = path.join(DATA_DIR, 'secret.key');
+fs.mkdirSync(DATA_DIR, { recursive: true });
+
+/* ---------- segredo da sessão ---------- */
+let SECRET = process.env.SESSION_SECRET;
+if (!SECRET) {
+  if (!fs.existsSync(SECRET_FILE)) fs.writeFileSync(SECRET_FILE, crypto.randomBytes(48).toString('hex'));
+  SECRET = fs.readFileSync(SECRET_FILE, 'utf8').trim();
+}
+
+/* ---------- banco em arquivo JSON ---------- */
+const EMPTY = { users: [], applications: [], agenda: [], attendance: [], progress: [], audit: [], videos: {} };
+let db;
+try { db = { ...EMPTY, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch { db = structuredClone(EMPTY); }
+function save() {
+  const tmp = DB_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
+  fs.renameSync(tmp, DB_FILE);
+}
+const id = () => crypto.randomUUID();
+const now = () => new Date().toISOString();
+function audit(actor, action, target, detail) {
+  db.audit.push({ id: id(), at: now(), actor: actor || null, action, target: target || null, detail: detail || null });
+  if (db.audit.length > 5000) db.audit = db.audit.slice(-5000);
+}
+
+/* ---------- administrador inicial ---------- */
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+if (ADMIN_EMAIL && ADMIN_PASSWORD && !db.users.some(u => u.email === ADMIN_EMAIL)) {
+  db.users.push({
+    id: id(), email: ADMIN_EMAIL, nickname: 'Lessa', passwordHash: bcrypt.hashSync(ADMIN_PASSWORD, 12),
+    classe: 'DOG', funcao: 'Capitão / IGL', uid: '', dispositivo: '', role: 'admin', status: 'ativo',
+    publico: false, createdAt: now(), approvedAt: now()
+  });
+  audit(null, 'seed_admin', ADMIN_EMAIL);
+  save();
+  console.log('Administrador criado:', ADMIN_EMAIL);
+}
+
+/* ---------- constantes de domínio ---------- */
+const CLASSES = ['DOG', 'CAT'];               // DOG = masculino · CAT = feminino
+const ROLES = ['admin', 'gestor', 'treinador', 'capitao', 'membro'];
+const STATUS = ['pendente', 'ativo', 'recusado', 'desligado'];
+const FUNCOES = ['Rushador 1 (abertura)', 'Rushador 2 (cobertura)', 'Rushador 3 (flanco)', 'Suporte', 'Capitão / IGL', 'Sniper', 'Coach / Treinador', 'Ainda não definida'];
+// Vídeos de treinamento: apenas o ID do YouTube é guardado (nada de arquivo de vídeo no servidor)
+function youtubeId(url) {
+  const m = String(url || '').trim().match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  return /^[A-Za-z0-9_-]{11}$/.test(String(url || '').trim()) ? String(url).trim() : null;
+}
+const isStaff = u => u && ['admin', 'gestor'].includes(u.role);
+
+/* ---------- sessão ---------- */
+const COOKIE = 'canil_sess';
+const b64 = s => Buffer.from(s).toString('base64url');
+const sign = p => crypto.createHmac('sha256', SECRET).update(p).digest('base64url');
+function makeToken(uid, ver) {
+  const payload = b64(JSON.stringify({ uid, ver, exp: Date.now() + 1000 * 60 * 60 * 24 * 7 }));
+  return payload + '.' + sign(payload);
+}
+function readToken(tok) {
+  if (!tok || !tok.includes('.')) return null;
+  const [p, s] = tok.split('.');
+  const expected = sign(p);
+  if (s.length !== expected.length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(expected))) return null;
+  try { const d = JSON.parse(Buffer.from(p, 'base64url').toString()); return d.exp > Date.now() ? d : null; } catch { return null; }
+}
+function getCookie(req, name) {
+  const c = req.headers.cookie || '';
+  for (const part of c.split(';')) { const [k, ...v] = part.trim().split('='); if (k === name) return decodeURIComponent(v.join('=')); }
+  return null;
+}
+function setSession(res, user) {
+  const tok = makeToken(user.id, user.sessionVersion || 0);
+  res.setHeader('Set-Cookie', `${COOKIE}=${tok}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${60 * 60 * 24 * 7}${COOKIE_SECURE ? '; Secure' : ''}`);
+}
+function clearSession(res) { res.setHeader('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`); }
+
+/* ---------- app ---------- */
+const app = express();
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Content-Security-Policy', [
+    "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+    "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: https://i.ytimg.com", "frame-src https://www.youtube-nocookie.com",
+    "connect-src 'self'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'"
+  ].join('; '));
+  next();
+});
+app.use(express.json({ limit: '50kb' }));
+
+// Rotas que alteram dados exigem JSON (protege contra envio de formulário de outro site)
+app.use('/api', (req, res, next) => {
+  if (['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method) && !req.is('application/json'))
+    return res.status(415).json({ error: 'Envie os dados em JSON.' });
+  next();
+});
+
+function auth(req, res, next) {
+  const d = readToken(getCookie(req, COOKIE));
+  const u = d && db.users.find(x => x.id === d.uid);
+  if (!u || (u.sessionVersion || 0) !== (d.ver || 0) || ['recusado', 'desligado'].includes(u.status)) {
+    clearSession(res); return res.status(401).json({ error: 'Faça login para continuar.' });
+  }
+  req.user = u; next();
+}
+const ativo = (req, res, next) => req.user.status === 'ativo' ? next() : res.status(403).json({ error: 'Seu cadastro ainda aguarda aprovação da liderança.' });
+const staff = (req, res, next) => isStaff(req.user) && req.user.status === 'ativo' ? next() : res.status(403).json({ error: 'Acesso restrito à administração.' });
+
+const pub = u => ({
+  id: u.id, email: u.email, nickname: u.nickname, classe: u.classe, funcao: u.funcao, uid: u.uid,
+  dispositivo: u.dispositivo, role: u.role, status: u.status, publico: !!u.publico, createdAt: u.createdAt, approvedAt: u.approvedAt || null
+});
+const str = (v, max = 120) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+
+/* ---------- limite de tentativas de login ---------- */
+const attempts = new Map();
+function limited(key) {
+  const t = Date.now(), win = 15 * 60 * 1000;
+  const list = (attempts.get(key) || []).filter(x => t - x < win);
+  attempts.set(key, list);
+  return list.length >= 8;
+}
+function hit(key) { (attempts.get(key) || attempts.set(key, []).get(key)).push(Date.now()); }
+
+/* ================= AUTENTICAÇÃO ================= */
+app.post('/api/auth/register', (req, res) => {
+  const b = req.body || {};
+  const email = str(b.email, 160).toLowerCase();
+  const nickname = str(b.nickname, 24);
+  const classe = str(b.classe, 3).toUpperCase();
+  const funcao = FUNCOES.includes(b.funcao) ? b.funcao : 'Ainda não definida';
+  if (!emailOk(email)) return res.status(400).json({ error: 'Informe um e-mail válido.' });
+  if (nickname.length < 2) return res.status(400).json({ error: 'Informe seu nickname (mínimo 2 caracteres).' });
+  if (!CLASSES.includes(classe)) return res.status(400).json({ error: 'Escolha sua classe: DOG ou CAT.' });
+  if (typeof b.password !== 'string' || b.password.length < 8 || b.password.length > 72) return res.status(400).json({ error: 'A senha deve ter entre 8 e 72 caracteres.' });
+  if (!b.termos) return res.status(400).json({ error: 'É preciso aceitar as regras da guilda e a política de privacidade.' });
+  if (!b.maioridade) return res.status(400).json({ error: 'Confirme que tem 18 anos ou autorização do responsável.' });
+  if (limited('reg:' + req.ip)) return res.status(429).json({ error: 'Muitas tentativas. Aguarde alguns minutos.' });
+  hit('reg:' + req.ip);
+  if (db.users.some(u => u.email === email)) return res.status(409).json({ error: 'Este e-mail já está cadastrado.' });
+  if (db.users.some(u => u.nickname.toLowerCase() === nickname.toLowerCase())) return res.status(409).json({ error: 'Este nickname já está em uso na matilha.' });
+  const u = {
+    id: id(), email, nickname, passwordHash: bcrypt.hashSync(b.password, 12), classe, funcao,
+    uid: str(b.uid, 20), dispositivo: str(b.dispositivo, 60), role: 'membro', status: 'pendente',
+    publico: !!b.publico, createdAt: now()
+  };
+  db.users.push(u); audit(u.id, 'register', u.id); save();
+  setSession(res, u);
+  res.status(201).json({ user: pub(u) });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const email = str(req.body?.email, 160).toLowerCase();
+  const password = typeof req.body?.password === 'string' ? req.body.password : '';
+  const key = req.ip + '|' + email;
+  if (limited(key)) return res.status(429).json({ error: 'Muitas tentativas. Aguarde 15 minutos.' });
+  const u = db.users.find(x => x.email === email);
+  if (!u || !bcrypt.compareSync(password, u.passwordHash)) { hit(key); return res.status(401).json({ error: 'E-mail ou senha incorretos.' }); }
+  if (u.status === 'recusado') return res.status(403).json({ error: 'Seu cadastro não foi aprovado. Fale com a liderança.' });
+  if (u.status === 'desligado') return res.status(403).json({ error: 'Seu acesso à área interna foi encerrado.' });
+  attempts.delete(key);
+  u.lastLoginAt = now(); audit(u.id, 'login', u.id); save();
+  setSession(res, u);
+  res.json({ user: pub(u) });
+});
+
+app.post('/api/auth/logout', (req, res) => { clearSession(res); res.json({ ok: true }); });
+
+app.get('/api/me', auth, (req, res) => res.json({ user: pub(req.user), funcoes: FUNCOES }));
+
+app.patch('/api/me', auth, (req, res) => {
+  const u = req.user, b = req.body || {};
+  if (b.nickname !== undefined) {
+    const n = str(b.nickname, 24);
+    if (n.length < 2) return res.status(400).json({ error: 'Nickname muito curto.' });
+    if (db.users.some(x => x.id !== u.id && x.nickname.toLowerCase() === n.toLowerCase())) return res.status(409).json({ error: 'Nickname já em uso.' });
+    u.nickname = n;
+  }
+  if (b.funcao !== undefined && FUNCOES.includes(b.funcao)) u.funcao = b.funcao;
+  if (b.uid !== undefined) u.uid = str(b.uid, 20);
+  if (b.dispositivo !== undefined) u.dispositivo = str(b.dispositivo, 60);
+  if (b.publico !== undefined) u.publico = !!b.publico;
+  if (b.novaSenha) {
+    if (!bcrypt.compareSync(String(b.senhaAtual || ''), u.passwordHash)) return res.status(400).json({ error: 'Senha atual incorreta.' });
+    if (String(b.novaSenha).length < 8 || String(b.novaSenha).length > 72) return res.status(400).json({ error: 'A nova senha deve ter entre 8 e 72 caracteres.' });
+    u.passwordHash = bcrypt.hashSync(String(b.novaSenha), 12);
+    u.sessionVersion = (u.sessionVersion || 0) + 1;   // encerra outras sessões
+    setSession(res, u);
+    audit(u.id, 'password_change', u.id);
+  }
+  audit(u.id, 'profile_update', u.id); save();
+  res.json({ user: pub(u) });
+});
+
+/* ================= PÚBLICO ================= */
+app.get('/api/public/matilha', (req, res) => {
+  const ativos = db.users.filter(u => u.status === 'ativo');
+  res.json({
+    total: ativos.length,
+    dogs: ativos.filter(u => u.classe === 'DOG').length,
+    cats: ativos.filter(u => u.classe === 'CAT').length,
+    membros: ativos.filter(u => u.publico).map(u => ({ nickname: u.nickname, classe: u.classe, funcao: u.funcao, role: u.role }))
+  });
+});
+
+app.post('/api/public/recrutamento', (req, res) => {
+  const b = req.body || {};
+  if (limited('rec:' + req.ip)) return res.status(429).json({ error: 'Muitas inscrições enviadas. Tente mais tarde.' });
+  const a = {
+    id: id(), nickname: str(b.nickname, 24), contato: str(b.contato, 120), classe: CLASSES.includes(b.classe) ? b.classe : '',
+    funcao: FUNCOES.includes(b.funcao) ? b.funcao : '', disponibilidade: str(b.disponibilidade, 200),
+    experiencia: str(b.experiencia, 800), video: str(b.video, 300), status: 'recebida', notas: '', createdAt: now()
+  };
+  if (a.nickname.length < 2 || a.contato.length < 5) return res.status(400).json({ error: 'Informe nickname e um contato (Discord, Instagram ou e-mail).' });
+  if (!b.consentimento) return res.status(400).json({ error: 'É preciso autorizar o uso dos dados para a seletiva.' });
+  hit('rec:' + req.ip);
+  db.applications.push(a); audit(null, 'application', a.id); save();
+  res.status(201).json({ ok: true, protocolo: a.id.slice(0, 8).toUpperCase() });
+});
+
+/* ================= ÁREA DO MEMBRO ================= */
+app.get('/api/trilhas', auth, ativo, (req, res) => {
+  const mine = new Set(db.progress.filter(p => p.userId === req.user.id).map(p => p.moduleId));
+  res.json({ trilhas: TRILHAS.map(t => ({ ...t, modulos: t.modulos.map(m => ({ ...m, concluido: mine.has(m.id), video: db.videos[m.id]?.videoId || null })) })) });
+});
+
+app.post('/api/trilhas/progresso', auth, ativo, (req, res) => {
+  const moduleId = str(req.body?.moduleId, 60);
+  if (!TRILHAS.some(t => t.modulos.some(m => m.id === moduleId))) return res.status(404).json({ error: 'Módulo não encontrado.' });
+  const i = db.progress.findIndex(p => p.userId === req.user.id && p.moduleId === moduleId);
+  if (req.body.concluido && i < 0) db.progress.push({ userId: req.user.id, moduleId, at: now() });
+  if (!req.body.concluido && i >= 0) db.progress.splice(i, 1);
+  save(); res.json({ ok: true });
+});
+
+app.get('/api/agenda', auth, ativo, (req, res) => {
+  const list = db.agenda.filter(s => s.alvo === 'todos' || s.alvo === req.user.classe).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
+  res.json({
+    agenda: list.map(s => {
+      const att = db.attendance.find(x => x.sessionId === s.id && x.userId === req.user.id);
+      return { ...s, minhaResposta: att ? att.resposta : null, confirmados: db.attendance.filter(x => x.sessionId === s.id && x.resposta === 'confirmado').length };
+    })
+  });
+});
+
+app.post('/api/agenda/:id/resposta', auth, ativo, (req, res) => {
+  const s = db.agenda.find(x => x.id === req.params.id);
+  if (!s) return res.status(404).json({ error: 'Treino não encontrado.' });
+  const resposta = ['confirmado', 'ausente'].includes(req.body?.resposta) ? req.body.resposta : null;
+  if (!resposta) return res.status(400).json({ error: 'Resposta inválida.' });
+  const att = db.attendance.find(x => x.sessionId === s.id && x.userId === req.user.id);
+  if (att) { att.resposta = resposta; att.motivo = str(req.body.motivo, 200); att.at = now(); }
+  else db.attendance.push({ sessionId: s.id, userId: req.user.id, resposta, motivo: str(req.body.motivo, 200), at: now() });
+  save(); res.json({ ok: true });
+});
+
+app.get('/api/membros', auth, ativo, (req, res) => {
+  res.json({ membros: db.users.filter(u => u.status === 'ativo').map(u => ({ nickname: u.nickname, classe: u.classe, funcao: u.funcao, role: u.role })) });
+});
+
+/* ================= ADMINISTRAÇÃO ================= */
+const totalModulos = TRILHAS.reduce((n, t) => n + t.modulos.length, 0);
+
+app.get('/api/admin/resumo', auth, staff, (req, res) => {
+  const ativos = db.users.filter(u => u.status === 'ativo');
+  res.json({
+    ativos: ativos.length, dogs: ativos.filter(u => u.classe === 'DOG').length, cats: ativos.filter(u => u.classe === 'CAT').length,
+    pendentes: db.users.filter(u => u.status === 'pendente').length,
+    candidaturas: db.applications.filter(a => a.status === 'recebida').length,
+    treinos: db.agenda.filter(s => s.status !== 'cancelado' && s.data >= new Date().toISOString().slice(0, 10)).length
+  });
+});
+
+app.get('/api/admin/usuarios', auth, staff, (req, res) => {
+  res.json({
+    usuarios: db.users.map(u => ({ ...pub(u), progresso: Math.round(100 * db.progress.filter(p => p.userId === u.id).length / totalModulos), lastLoginAt: u.lastLoginAt || null })),
+    funcoes: FUNCOES, roles: ROLES, status: STATUS
+  });
+});
+
+app.patch('/api/admin/usuarios/:id', auth, staff, (req, res) => {
+  const u = db.users.find(x => x.id === req.params.id);
+  if (!u) return res.status(404).json({ error: 'Membro não encontrado.' });
+  const b = req.body || {};
+  if (b.role !== undefined) {
+    if (!ROLES.includes(b.role)) return res.status(400).json({ error: 'Papel inválido.' });
+    if (b.role === 'admin' && req.user.role !== 'admin') return res.status(403).json({ error: 'Somente administradores podem promover a administrador.' });
+    if (u.role === 'admin' && b.role !== 'admin' && db.users.filter(x => x.role === 'admin' && x.status === 'ativo').length <= 1) return res.status(400).json({ error: 'É preciso manter ao menos um administrador ativo.' });
+    if (u.role === 'admin' && req.user.role !== 'admin') return res.status(403).json({ error: 'Somente administradores alteram outro administrador.' });
+    u.role = b.role;
+  }
+  if (b.status !== undefined) {
+    if (!STATUS.includes(b.status)) return res.status(400).json({ error: 'Status inválido.' });
+    if (u.id === req.user.id && b.status !== 'ativo') return res.status(400).json({ error: 'Você não pode desativar a própria conta.' });
+    if (u.role === 'admin' && req.user.role !== 'admin') return res.status(403).json({ error: 'Somente administradores alteram outro administrador.' });
+    if (b.status === 'ativo' && u.status !== 'ativo') u.approvedAt = now();
+    if (['desligado', 'recusado'].includes(b.status)) u.sessionVersion = (u.sessionVersion || 0) + 1; // revoga acesso imediatamente
+    u.status = b.status;
+  }
+  if (b.classe !== undefined && CLASSES.includes(b.classe)) u.classe = b.classe;
+  if (b.funcao !== undefined && FUNCOES.includes(b.funcao)) u.funcao = b.funcao;
+  audit(req.user.id, 'admin_update_user', u.id, b); save();
+  res.json({ user: pub(u) });
+});
+
+app.post('/api/admin/usuarios', auth, staff, (req, res) => {
+  // cadastro manual pela liderança (já entra como ativo)
+  const b = req.body || {};
+  const email = str(b.email, 160).toLowerCase(), nickname = str(b.nickname, 24), classe = str(b.classe, 3).toUpperCase();
+  if (!emailOk(email) || nickname.length < 2 || !CLASSES.includes(classe)) return res.status(400).json({ error: 'Preencha e-mail, nickname e classe (DOG/CAT).' });
+  if (typeof b.password !== 'string' || b.password.length < 8) return res.status(400).json({ error: 'Senha provisória com no mínimo 8 caracteres.' });
+  if (db.users.some(u => u.email === email)) return res.status(409).json({ error: 'E-mail já cadastrado.' });
+  if (db.users.some(u => u.nickname.toLowerCase() === nickname.toLowerCase())) return res.status(409).json({ error: 'Nickname já em uso.' });
+  const role = ROLES.includes(b.role) && (b.role !== 'admin' || req.user.role === 'admin') ? b.role : 'membro';
+  const u = { id: id(), email, nickname, passwordHash: bcrypt.hashSync(b.password, 12), classe, funcao: FUNCOES.includes(b.funcao) ? b.funcao : 'Ainda não definida', uid: '', dispositivo: '', role, status: 'ativo', publico: false, createdAt: now(), approvedAt: now() };
+  db.users.push(u); audit(req.user.id, 'admin_create_user', u.id); save();
+  res.status(201).json({ user: pub(u) });
+});
+
+app.get('/api/admin/candidaturas', auth, staff, (req, res) => res.json({ candidaturas: [...db.applications].reverse() }));
+app.patch('/api/admin/candidaturas/:id', auth, staff, (req, res) => {
+  const a = db.applications.find(x => x.id === req.params.id);
+  if (!a) return res.status(404).json({ error: 'Candidatura não encontrada.' });
+  const st = ['recebida', 'em avaliação', 'convocada', 'aprovada', 'recusada'];
+  if (req.body.status && st.includes(req.body.status)) a.status = req.body.status;
+  if (req.body.notas !== undefined) a.notas = str(req.body.notas, 1000);
+  audit(req.user.id, 'application_update', a.id, { status: a.status }); save();
+  res.json({ candidatura: a });
+});
+
+app.get('/api/admin/agenda', auth, staff, (req, res) => {
+  res.json({
+    agenda: [...db.agenda].sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora)).map(s => ({
+      ...s,
+      respostas: db.attendance.filter(x => x.sessionId === s.id).map(x => ({ nickname: db.users.find(u => u.id === x.userId)?.nickname || '—', resposta: x.resposta, motivo: x.motivo }))
+    }))
+  });
+});
+app.post('/api/admin/agenda', auth, staff, (req, res) => {
+  const b = req.body || {};
+  const s = {
+    id: id(), titulo: str(b.titulo, 80), tipo: ['Treino individual', 'Treino por função', 'Treino de squad', 'Scrim', 'Revisão de gameplay', 'Competição'].includes(b.tipo) ? b.tipo : 'Treino de squad',
+    data: /^\d{4}-\d{2}-\d{2}$/.test(b.data) ? b.data : '', hora: /^\d{2}:\d{2}$/.test(b.hora) ? b.hora : '',
+    responsavel: str(b.responsavel, 40), alvo: ['todos', 'DOG', 'CAT'].includes(b.alvo) ? b.alvo : 'todos',
+    descricao: str(b.descricao, 400), status: 'planejado', createdBy: req.user.id, createdAt: now()
+  };
+  if (!s.titulo || !s.data || !s.hora) return res.status(400).json({ error: 'Informe título, data e horário.' });
+  db.agenda.push(s); audit(req.user.id, 'agenda_create', s.id); save();
+  res.status(201).json({ sessao: s });
+});
+app.patch('/api/admin/agenda/:id', auth, staff, (req, res) => {
+  const s = db.agenda.find(x => x.id === req.params.id);
+  if (!s) return res.status(404).json({ error: 'Treino não encontrado.' });
+  if (['planejado', 'confirmado', 'realizado', 'cancelado'].includes(req.body.status)) s.status = req.body.status;
+  if (req.body.observacoes !== undefined) s.observacoes = str(req.body.observacoes, 600);
+  audit(req.user.id, 'agenda_update', s.id, { status: s.status }); save();
+  res.json({ sessao: s });
+});
+
+app.get('/api/admin/videos', auth, staff, (req, res) => {
+  res.json({ trilhas: TRILHAS.map(t => ({ id: t.id, titulo: t.titulo, modulos: t.modulos.map(m => ({ id: m.id, titulo: m.titulo, video: db.videos[m.id]?.videoId || null })) })) });
+});
+app.put('/api/admin/videos/:moduleId', auth, staff, (req, res) => {
+  const mid = req.params.moduleId;
+  if (!TRILHAS.some(t => t.modulos.some(m => m.id === mid))) return res.status(404).json({ error: 'Módulo não encontrado.' });
+  const url = str(req.body?.url, 300);
+  if (!url) { delete db.videos[mid]; audit(req.user.id, 'video_remove', mid); save(); return res.json({ video: null }); }
+  const vid = youtubeId(url);
+  if (!vid) return res.status(400).json({ error: 'Link do YouTube inválido. Use youtube.com/watch?v=…, youtu.be/… ou /shorts/…' });
+  db.videos[mid] = { videoId: vid, at: now(), by: req.user.id };
+  audit(req.user.id, 'video_set', mid); save();
+  res.json({ video: vid });
+});
+
+app.get('/api/admin/auditoria', auth, staff, (req, res) => {
+  const nick = uid => db.users.find(u => u.id === uid)?.nickname || (uid ? uid.slice(0, 8) : 'sistema');
+  res.json({ eventos: db.audit.slice(-200).reverse().map(e => ({ ...e, actor: nick(e.actor), target: db.users.find(u => u.id === e.target)?.nickname || e.target })) });
+});
+
+/* ---------- arquivos do site ---------- */
+app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
+app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
+app.use((req, res) => res.status(404).sendFile(path.join(__dirname, 'public', 'index.html')));
+
+app.listen(PORT, () => console.log(`CAN1L eSports no ar → http://localhost:${PORT}`));

@@ -1,0 +1,156 @@
+(async () => {
+  const { api, esc, initials, toast, msg, ROLE_LABEL } = window.CAN1L;
+  const items = [
+    { id: 'resumo', label: 'Resumo', icon: 'painel' }, { id: 'membros', label: 'Membros' },
+    { id: 'candidaturas', label: 'Candidaturas' }, { id: 'agenda', label: 'Agenda' }, { id: 'videos', label: 'Vídeos das trilhas', icon: 'video' }, { id: 'auditoria', label: 'Auditoria' }
+  ];
+  const loaders = { resumo: loadResumo, membros: loadUsers, candidaturas: loadCand, agenda: loadAgenda, videos: loadVideos, auditoria: loadAudit };
+  const shell = await Shell.start({ page: 'admin', items, requireStaff: true, onView: v => loaders[v]?.() });
+  if (!shell) return;
+  const me = shell.me;
+  let users = [], meta = { funcoes: [], roles: [], status: [] }, filtro = '', busca = '';
+  const STATUS_TAG = { pendente: 'warn', ativo: 'ok', recusado: 'red', desligado: '' };
+  const fmt = iso => iso ? new Date(iso).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+  const opts = (list, cur, label = x => x) => list.map(x => `<option value="${esc(x)}" ${x === cur ? 'selected' : ''}>${esc(label(x))}</option>`).join('');
+
+  async function fetchUsers() { const d = await api('GET', '/api/admin/usuarios'); users = d.usuarios; meta = d; }
+  shell.route();
+
+  /* ---------- resumo ---------- */
+  async function loadResumo() {
+    const [r] = await Promise.all([api('GET', '/api/admin/resumo'), fetchUsers()]);
+    kAtivos.textContent = r.ativos; kDogs.textContent = r.dogs; kCats.textContent = r.cats;
+    kPend.textContent = r.pendentes; kCand.textContent = r.candidaturas; kTreinos.textContent = r.treinos;
+    const pend = users.filter(u => u.status === 'pendente');
+    pendList.innerHTML = pend.length ? pend.map(u => `
+      <div class="event" style="grid-template-columns:52px 1fr auto">
+        <span class="avatar ${u.classe === 'CAT' ? 'cat' : 'dog'}">${initials(u.nickname)}</span>
+        <div><h4>${esc(u.nickname)} <span class="badge ${esc(u.classe)}">${esc(u.classe)}</span></h4><p>${esc(u.email)} · ${esc(u.funcao)} · cadastrado em ${fmt(u.createdAt)}</p></div>
+        <div class="acts"><button class="btn sm" data-approve="${esc(u.id)}">Aprovar</button><button class="btn sm ghost" data-refuse="${esc(u.id)}">Recusar</button></div>
+      </div>`).join('') : '<div class="empty"><b>Nenhum cadastro pendente</b>Novos pedidos de entrada aparecem aqui.</div>';
+    pendList.querySelectorAll('[data-approve]').forEach(b => b.onclick = () => setUser(b.dataset.approve, { status: 'ativo' }, 'Membro aprovado.', loadResumo));
+    pendList.querySelectorAll('[data-refuse]').forEach(b => b.onclick = () => confirm('Recusar este cadastro?') && setUser(b.dataset.refuse, { status: 'recusado' }, 'Cadastro recusado.', loadResumo));
+  }
+
+  async function setUser(id, body, ok, reload) {
+    try { await api('PATCH', '/api/admin/usuarios/' + id, body); toast(ok); reload && reload(); }
+    catch (e) { toast(e.message); reload && reload(); }
+  }
+
+  /* ---------- membros ---------- */
+  async function loadUsers() { await fetchUsers(); renderUsers(); }
+  function renderUsers() {
+    const q = busca.toLowerCase();
+    const list = users.filter(u => (!filtro || u.classe === filtro || u.status === filtro) && (!q || u.nickname.toLowerCase().includes(q) || u.email.includes(q)));
+    uBody.innerHTML = list.length ? list.map(u => `
+      <tr data-id="${esc(u.id)}">
+        <td><div style="display:flex;gap:12px;align-items:center"><span class="avatar ${u.classe === 'CAT' ? 'cat' : 'dog'}" style="width:38px;height:38px;font-size:13px">${initials(u.nickname)}</span>
+          <span><b style="color:#fff">${esc(u.nickname)}</b>${u.id === me.id ? ' <span class="tag">você</span>' : ''}<br><small class="muted">${esc(u.email)}</small></span></div></td>
+        <td><select class="mini-select" data-k="classe">${opts(['DOG', 'CAT'], u.classe)}</select></td>
+        <td><select class="mini-select" data-k="funcao">${opts(meta.funcoes, u.funcao)}</select></td>
+        <td><select class="mini-select" data-k="role">${opts(meta.roles, u.role, r => ROLE_LABEL[r])}</select></td>
+        <td><select class="mini-select" data-k="status">${opts(meta.status, u.status, s => s[0].toUpperCase() + s.slice(1))}</select>
+            <div style="margin-top:6px"><span class="tag ${STATUS_TAG[u.status]}">${esc(u.status)}</span></div></td>
+        <td style="min-width:110px"><div class="pct" style="font-size:11.5px;color:var(--muted);margin-bottom:6px">${u.progresso}%</div><div class="bar"><i style="width:${u.progresso}%"></i></div></td>
+        <td class="muted" style="font-size:12px">Último acesso<br>${fmt(u.lastLoginAt)}</td>
+      </tr>`).join('') : '<tr><td colspan="7"><div class="empty" style="border:0"><b>Nenhum membro encontrado</b></div></td></tr>';
+    uBody.querySelectorAll('select').forEach(s => s.addEventListener('change', () => {
+      const id = s.closest('tr').dataset.id, k = s.dataset.k;
+      if (k === 'status' && s.value === 'desligado' && !confirm('Desligar este membro? O acesso interno é revogado na hora.')) { renderUsers(); return; }
+      setUser(id, { [k]: s.value }, 'Membro atualizado.', loadUsers);
+    }));
+  }
+  uFilter.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filtro = b.dataset.f; uFilter.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderUsers(); });
+  uSearch.addEventListener('input', () => { busca = uSearch.value.trim(); renderUsers(); });
+
+  /* ---------- cadastrar membro ---------- */
+  const dlg = document.getElementById('addDialog');
+  document.querySelectorAll('[data-open="addDialog"]').forEach(b => b.addEventListener('click', async () => {
+    if (!meta.roles.length) await fetchUsers();
+    addForm.role.innerHTML = opts(meta.roles.filter(r => r !== 'admin' || me.role === 'admin'), 'membro', r => ROLE_LABEL[r]);
+    addForm.funcao.innerHTML = opts(meta.funcoes, 'Ainda não definida');
+    dlg.showModal();
+  }));
+  dlg.querySelector('[data-close]').onclick = () => dlg.close();
+  addForm.addEventListener('submit', async e => {
+    e.preventDefault(); const f = new FormData(addForm);
+    try {
+      await api('POST', '/api/admin/usuarios', Object.fromEntries(f));
+      addForm.reset(); dlg.close(); toast('Membro cadastrado e ativo.');
+      shell.route();
+    } catch (err) { msg(addMsg, err.message); }
+  });
+
+  /* ---------- candidaturas ---------- */
+  const CST = ['recebida', 'em avaliação', 'convocada', 'aprovada', 'recusada'];
+  async function loadCand() {
+    const { candidaturas } = await api('GET', '/api/admin/candidaturas');
+    cList.innerHTML = candidaturas.length ? candidaturas.map(c => `
+      <div class="box" data-id="${esc(c.id)}">
+        <h3><span>${esc(c.nickname)} ${c.classe ? `<span class="badge ${esc(c.classe)}">${esc(c.classe)}</span>` : ''} <small class="muted" style="font-weight:500">· protocolo ${esc(c.id.slice(0, 8).toUpperCase())}</small></span>
+          <select class="mini-select" data-cst>${opts(CST, c.status)}</select></h3>
+        <div class="grid g3" style="margin-bottom:16px">
+          <div class="card" style="padding:18px"><span class="idx" style="margin-bottom:8px">Contato</span><p>${esc(c.contato)}</p></div>
+          <div class="card" style="padding:18px"><span class="idx" style="margin-bottom:8px">Função</span><p>${esc(c.funcao || '—')}</p></div>
+          <div class="card" style="padding:18px"><span class="idx" style="margin-bottom:8px">Disponibilidade</span><p>${esc(c.disponibilidade || '—')}</p></div>
+        </div>
+        ${c.experiencia ? `<p class="muted" style="font-size:14px">${esc(c.experiencia)}</p>` : ''}
+        ${c.video ? `<p style="font-size:14px">Vídeo: <span class="red">${esc(c.video)}</span></p>` : ''}
+        <div class="field" style="margin-top:14px"><label>Notas privadas da avaliação</label><textarea data-notas maxlength="1000" style="min-height:70px">${esc(c.notas)}</textarea></div>
+        <p class="muted" style="font-size:12px;margin:10px 0 0">Recebida em ${fmt(c.createdAt)}</p>
+      </div>`).join('') : '<div class="empty"><b>Nenhuma candidatura ainda</b>As inscrições feitas na seção Recrutamento do site aparecem aqui.</div>';
+    cList.querySelectorAll('[data-cst]').forEach(s => s.onchange = () => patchCand(s.closest('.box').dataset.id, { status: s.value }));
+    cList.querySelectorAll('[data-notas]').forEach(t => t.onchange = () => patchCand(t.closest('.box').dataset.id, { notas: t.value }));
+  }
+  async function patchCand(id, body) { try { await api('PATCH', '/api/admin/candidaturas/' + id, body); toast('Candidatura atualizada.'); } catch (e) { toast(e.message); } }
+
+  /* ---------- agenda ---------- */
+  async function loadAgenda() {
+    const { agenda } = await api('GET', '/api/admin/agenda');
+    aList.innerHTML = agenda.length ? agenda.slice().reverse().map(s => {
+      const conf = s.respostas.filter(r => r.resposta === 'confirmado'), aus = s.respostas.filter(r => r.resposta === 'ausente');
+      return `<div class="event" style="grid-template-columns:74px 1fr" data-id="${esc(s.id)}">
+        <div class="date"><b>${esc(s.data.slice(8))}</b><small>${esc(s.data.slice(5, 7))}/${esc(s.data.slice(2, 4))}</small></div>
+        <div><h4>${esc(s.titulo)} <span class="tag">${esc(s.alvo === 'todos' ? 'Todos' : s.alvo)}</span></h4>
+          <p>${esc(s.tipo)} · ${esc(s.hora)}${s.responsavel ? ' · ' + esc(s.responsavel) : ''}</p>
+          <p style="margin-top:6px">✓ ${conf.length} confirmado(s)${conf.length ? ': ' + conf.map(r => esc(r.nickname)).join(', ') : ''}${aus.length ? ` · ✕ ${aus.length} ausência(s): ` + aus.map(r => esc(r.nickname) + (r.motivo ? ` (${esc(r.motivo)})` : '')).join(', ') : ''}</p>
+          <div style="margin-top:10px"><select class="mini-select" data-st>${opts(['planejado', 'confirmado', 'realizado', 'cancelado'], s.status)}</select></div>
+        </div></div>`;
+    }).join('') : '<div class="empty"><b>Agenda vazia</b>Publique o primeiro treino no formulário ao lado.</div>';
+    aList.querySelectorAll('[data-st]').forEach(sel => sel.onchange = async () => {
+      try { await api('PATCH', '/api/admin/agenda/' + sel.closest('.event').dataset.id, { status: sel.value }); toast('Status do treino atualizado.'); } catch (e) { toast(e.message); }
+    });
+  }
+  aForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    try { await api('POST', '/api/admin/agenda', Object.fromEntries(new FormData(aForm))); aForm.reset(); msg(aMsg, 'Treino publicado na agenda dos membros.', 'ok'); loadAgenda(); }
+    catch (err) { msg(aMsg, err.message); }
+  });
+
+  /* ---------- vídeos (YouTube) ---------- */
+  const thumb = id => id ? `style="background-image:url(https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg)"` : '';
+  async function loadVideos() {
+    const { trilhas } = await api('GET', '/api/admin/videos');
+    vList.innerHTML = trilhas.map(t => `
+      <div class="box"><h3>${esc(t.titulo)} <span class="tag">${t.modulos.filter(m => m.video).length}/${t.modulos.length} com vídeo</span></h3>
+        ${t.modulos.map(m => `<div class="vrow" data-id="${esc(m.id)}">
+          <div class="thumb" ${thumb(m.video)}>${m.video ? '' : 'sem vídeo'}</div>
+          <b style="color:#fff;font-size:14px">${esc(m.titulo)}</b>
+          <input placeholder="https://youtu.be/…" value="${m.video ? 'https://youtu.be/' + esc(m.video) : ''}">
+          <div class="acts" style="display:flex;gap:8px"><button class="btn sm" data-save>Salvar</button>${m.video ? '<button class="btn sm ghost" data-del>Remover</button>' : ''}</div>
+        </div>`).join('')}
+      </div>`).join('');
+    vList.querySelectorAll('[data-save],[data-del]').forEach(b => b.onclick = async () => {
+      const row = b.closest('.vrow'), url = b.hasAttribute('data-del') ? '' : row.querySelector('input').value;
+      try { await api('PUT', '/api/admin/videos/' + row.dataset.id, { url }); toast(url ? 'Vídeo vinculado ao módulo.' : 'Vídeo removido.'); loadVideos(); }
+      catch (e) { toast(e.message); }
+    });
+  }
+
+  /* ---------- auditoria ---------- */
+  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', video_remove: 'Removeu vídeo' };
+  async function loadAudit() {
+    const { eventos } = await api('GET', '/api/admin/auditoria');
+    logBody.innerHTML = eventos.map(e => `<tr><td class="muted">${fmt(e.at)}</td><td>${esc(e.actor)}</td><td>${esc(ACT[e.action] || e.action)}${e.detail && typeof e.detail === 'object' ? ` <small class="muted">${esc(Object.entries(e.detail).map(([k, v]) => k + ': ' + v).join(', '))}</small>` : ''}</td><td>${esc(e.target || '')}</td></tr>`).join('');
+  }
+})();
