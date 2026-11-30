@@ -20,7 +20,9 @@ if (envPath) {
 }
 const PORT = Number(process.env.PORT) || 3000;
 const COOKIE_SECURE = process.env.COOKIE_SECURE === 'true';
-const DATA_DIR = path.join(__dirname, 'data');
+// Na Vercel só /tmp aceita gravação (dados temporários: servem para demonstração)
+const ON_VERCEL = !!process.env.VERCEL;
+const DATA_DIR = process.env.DATA_DIR || (ON_VERCEL ? '/tmp/can1l-data' : path.join(__dirname, 'data'));
 const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SECRET_FILE = path.join(DATA_DIR, 'secret.key');
 fs.mkdirSync(DATA_DIR, { recursive: true });
@@ -412,4 +414,5 @@ app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] })
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 app.use((req, res) => res.status(404).sendFile(path.join(__dirname, 'public', 'index.html')));
 
-app.listen(PORT, () => console.log(`CAN1L eSports no ar → http://localhost:${PORT}`));
+if (!ON_VERCEL) app.listen(PORT, () => console.log(`CAN1L eSports no ar → http://localhost:${PORT}`));
+module.exports = app;

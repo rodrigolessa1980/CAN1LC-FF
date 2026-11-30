@@ -42,6 +42,14 @@ do vídeo e o membro assiste incorporado dentro do Training Center (player `yout
 Dica: publique as aulas internas como **não listadas** no YouTube — elas tocam no site, mas não aparecem
 em buscas nem no seu canal.
 
+## Publicar na Vercel (demonstração)
+
+Configure em *Settings → Environment Variables*: `ADMIN_EMAIL`, `ADMIN_PASSWORD`,
+`SESSION_SECRET` (texto longo aleatório) e `COOKIE_SECURE=true`.
+Na Vercel os dados ficam em `/tmp` e **são apagados periodicamente** (cadastros, agenda, progresso).
+Serve para apresentar o site; para uso real, migre os dados para um banco (ex.: Supabase) ou use um
+servidor com disco permanente (Railway, Render, VPS).
+
 ## Estrutura
 
 ```
