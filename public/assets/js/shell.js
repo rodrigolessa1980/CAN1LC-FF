@@ -29,7 +29,7 @@ window.Shell = (() => {
       ? `<a href="/membros">${icon('trilhas')}Área do membro</a>`
       : (staff ? `<a href="/admin">${icon('admin')}Administração</a>` : '');
     side.innerHTML = `
-      <a href="/" class="brand"><img src="/assets/img/logo.jpg" alt=""><span><b>CAN<span>1</span>L</b><small>${page === 'admin' ? 'Administração' : 'Training Center'}</small></span></a>
+      <a href="/" class="brand"><img src="/assets/img/logo-can1l.jpg" alt=""><span><b>CAN<span>1</span>L</b><small>${page === 'admin' ? 'Administração' : 'Training Center'}</small></span></a>
       <nav>
         ${items.map(i => `<a href="#${i.id}" data-view="${i.id}">${icon(i.icon || i.id)}${esc(i.label)}</a>`).join('')}
         <div class="sep"></div>
@@ -38,7 +38,7 @@ window.Shell = (() => {
         <button id="logout">${icon('sair')}Sair</button>
       </nav>
       <div class="me">
-        <span class="avatar ${me.classe === 'CAT' ? 'cat' : 'dog'}">${initials(me.nickname)}</span>
+        ${me.classe ? `<img class="emblem" src="/assets/img/logo-${me.classe === 'CAT' ? 'cats' : 'dogs'}.jpg" alt="Emblema ${esc(me.classe)}">` : `<span class="avatar">${initials(me.nickname)}</span>`}
         <span><b>${esc(me.nickname)} ${me.classe ? `<span class="badge ${esc(me.classe)}">${esc(me.classe)}</span>` : ''}</b><small>${esc(ROLE_LABEL[me.role] || me.role)}</small></span>
       </div>`;
     document.getElementById('logout').addEventListener('click', async () => { await api('POST', '/api/auth/logout', {}); location.href = '/'; });

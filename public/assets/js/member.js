@@ -23,6 +23,7 @@
   if (pending) {
     document.getElementById('pNick').textContent = me.nickname;
     document.getElementById('pClasse').textContent = CLASS_LABEL[me.classe] || me.classe;
+    if (me.classe) { const pe = document.getElementById('pEmblem'); pe.src = `/assets/img/logo-${me.classe === 'CAT' ? 'cats' : 'dogs'}.jpg`; pe.hidden = false; }
     document.getElementById('recheck').onclick = () => location.reload();
   }
   shell.route();
@@ -32,6 +33,7 @@
     document.getElementById('hello').textContent = 'Olá, ' + me.nickname;
     document.getElementById('sClasse').textContent = me.classe || '—';
     document.getElementById('sFuncao').textContent = me.funcao || '';
+    if (me.classe) { const em = document.getElementById('sEmblem'); em.src = `/assets/img/logo-${me.classe === 'CAT' ? 'cats' : 'dogs'}.jpg`; em.alt = 'Emblema ' + me.classe; em.hidden = false; }
     const [{ trilhas }, { agenda }] = await Promise.all([api('GET', '/api/trilhas'), api('GET', '/api/agenda')]);
     const all = trilhas.flatMap(t => t.modulos), done = all.filter(m => m.concluido).length;
     document.getElementById('sProg').textContent = Math.round(100 * done / all.length) + '%';
