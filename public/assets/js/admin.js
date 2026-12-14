@@ -136,8 +136,9 @@
     hWeeks.innerHTML = semanas.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Semana</th><th>Título</th><th>No ranking</th><th>Sem TAG</th><th>1º lugar</th><th></th></tr></thead><tbody>${semanas.map(w => `
       <tr><td><b style="color:#fff">${brDate(w.semana)}</b></td><td>${esc(w.titulo)}</td><td>${w.total}</td><td>${w.semTag}</td>
       <td>${w.lider ? `<span class="badge ${esc(w.lider.classe)}">${esc(w.lider.classe)}</span> ${esc(w.lider.nick)} · ${nf(w.lider.pontos)}` : '—'}</td>
-      <td style="text-align:right"><a class="btn sm ghost" href="/#ranking" target="_blank">Ver no site</a> <button class="btn sm ghost" data-hdel="${esc(w.semana)}">Excluir</button></td></tr>`).join('')}</tbody></table></div>`
+      <td style="text-align:right"><button class="btn sm" data-hart="${esc(w.semana)}">Gerar imagem</button> <a class="btn sm ghost" href="/#ranking" target="_blank">Ver no site</a> <button class="btn sm ghost" data-hdel="${esc(w.semana)}">Excluir</button></td></tr>`).join('')}</tbody></table></div>`
       : '<div class="empty"><b>Nenhuma semana publicada ainda</b></div>';
+    hWeeks.querySelectorAll('[data-hart]').forEach(b => b.onclick = () => openArt(b.dataset.hart));
     hWeeks.querySelectorAll('[data-hdel]').forEach(b => b.onclick = async () => {
       if (!confirm(`Excluir o ranking da semana ${brDate(b.dataset.hdel)}? Essa ação não pode ser desfeita.`)) return;
       try { await api('DELETE', '/api/admin/honra/' + b.dataset.hdel, {}); toast('Semana excluída.'); loadHonra(); } catch (e) { toast(e.message); }
@@ -167,6 +168,65 @@
       loadHonra();
     } catch (err) { msg(hMsg, err.message); }
   });
+
+  /* ---------- quadro de honra (imagem para divulgação) ---------- */
+  // posições medidas na arte original (900 x 1600)
+  const ART = { rows: [553, 627, 699, 773, 847, 921, 993, 1067, 1139, 1213, 1281, 1351], h: 58,
+    em: [132, 197], nome: [213, 643], a: [661, 752], pt: [768, 858] };
+  const loadImg = src => new Promise((ok, err) => { const i = new Image(); i.onload = () => ok(i); i.onerror = err; i.src = src; });
+  let artData = null, artSemana = '';
+  const artDlg = document.getElementById('artDialog');
+  artDlg.querySelector('[data-close]').onclick = () => artDlg.close();
+  async function openArt(semana) {
+    artSemana = semana;
+    artData = (await api('GET', '/api/public/honra?semana=' + encodeURIComponent(semana))).atual;
+    artDlg.showModal(); drawArt();
+  }
+  function fit(ctx, text, max, size, weight = 800) {
+    let s = size; ctx.font = `${weight} ${s}px Manrope, 'Segoe UI', sans-serif`;
+    while (ctx.measureText(text).width > max && s > 14) { s -= 1; ctx.font = `${weight} ${s}px Manrope, 'Segoe UI', sans-serif`; }
+  }
+  async function drawArt() {
+    const c = document.getElementById('artCanvas'), ctx = c.getContext('2d');
+    const [bg, dog, cat] = await Promise.all(['/assets/img/quadro-honra.jpg', '/assets/img/logo-dogs.jpg', '/assets/img/logo-cats.jpg'].map(loadImg));
+    await document.fonts.ready;
+    ctx.drawImage(bg, 0, 0, 900, 1600);
+    const quem = document.getElementById('art-quem').value, colA = document.getElementById('art-a').value;
+    const lista = artData.entradas.filter(e => !quem || e.classe === quem).slice(0, 12);
+    lista.forEach((e, i) => {
+      const y = ART.rows[i], top = y - ART.h / 2;
+      // emblema da classe
+      const em = e.classe === 'CAT' ? cat : dog, ew = ART.em[1] - ART.em[0] - 8;
+      ctx.save(); ctx.beginPath(); ctx.rect(ART.em[0] + 4, top + 2, ew, ART.h - 4); ctx.clip();
+      ctx.drawImage(em, ART.em[0] + 4 + (ew - (ART.h - 4)) / 2, top + 2, ART.h - 4, ART.h - 4); ctx.restore();
+      ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(160,60,255,.85)'; ctx.shadowBlur = 10;
+      // nick
+      const nome = `${e.classe} ${e.nick}`.toUpperCase();
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; fit(ctx, nome, ART.nome[1] - ART.nome[0] - 36, 30);
+      ctx.fillText(nome, ART.nome[0] + 18, y + 1);
+      // coluna A
+      let a = '';
+      if (colA === 'classe') a = e.classe;
+      if (colA === 'mov') a = e.anterior === undefined ? '' : e.anterior === null ? 'NOVO' : (e.anterior - e.pos > 0 ? '▲' + (e.anterior - e.pos) : e.anterior - e.pos < 0 ? '▼' + (e.pos - e.anterior) : '=');
+      ctx.textAlign = 'center';
+      if (a) { ctx.fillStyle = e.classe === 'CAT' && colA === 'classe' ? '#e7a8ff' : '#cfa8ff'; fit(ctx, a, ART.a[1] - ART.a[0] - 14, 24); ctx.fillText(a, (ART.a[0] + ART.a[1]) / 2, y + 1); }
+      // pontos
+      const pt = Number(e.pontos).toLocaleString('pt-BR');
+      ctx.fillStyle = '#ffffff'; fit(ctx, pt, ART.pt[1] - ART.pt[0] - 12, 26); ctx.fillText(pt, (ART.pt[0] + ART.pt[1]) / 2, y + 1);
+      ctx.shadowBlur = 0;
+    });
+    document.getElementById('artInfo').textContent = `Semana de ${brDate(artSemana)} · ${lista.length} membros no quadro.`;
+  }
+  document.getElementById('art-quem').onchange = drawArt;
+  document.getElementById('art-a').onchange = drawArt;
+  document.getElementById('artDown').onclick = () => {
+    document.getElementById('artCanvas').toBlob(b => {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(b);
+      const q = document.getElementById('art-quem').value;
+      a.download = `quadro-honra-${artSemana}${q ? '-' + q.toLowerCase() + 's' : ''}.png`; a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    }, 'image/png');
+  };
 
   /* ---------- vídeos (YouTube) ---------- */
   const thumb = id => id ? `style="background-image:url(https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg)"` : '';

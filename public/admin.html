@@ -141,6 +141,21 @@
   </form>
 </dialog>
 
+<dialog id="artDialog" style="width:min(980px,96vw)">
+  <span class="kicker">Quadro de honra</span>
+  <h2 class="display metal" style="font-size:1.6rem;margin:10px 0 18px">Gerar imagem para divulgação</h2>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:24px;align-items:start" class="art-grid">
+    <canvas id="artCanvas" width="900" height="1600" style="width:100%;max-width:420px;border:1px solid var(--line-2);justify-self:center"></canvas>
+    <div class="form">
+      <div class="field"><label for="art-quem">Quem entra no quadro</label><select id="art-quem"><option value="">Top 12 geral</option><option value="DOG">Top 12 DOGs</option><option value="CAT">Top 12 CATs</option></select></div>
+      <div class="field"><label for="art-a">Coluna "A"</label><select id="art-a"><option value="classe">Classe (DOG / CAT)</option><option value="mov">Variação (▲ / ▼)</option><option value="">Deixar vazia</option></select></div>
+      <p class="muted" style="font-size:13px;margin:0" id="artInfo"></p>
+      <button class="btn" type="button" id="artDown">Baixar imagem (PNG)</button>
+      <button class="btn ghost" type="button" data-close>Fechar</button>
+    </div>
+  </div>
+</dialog>
+
 <script src="/assets/js/common.js"></script>
 <script src="/assets/js/shell.js"></script>
 <script src="/assets/js/admin.js"></script>

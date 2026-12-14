@@ -517,3 +517,4 @@ dialog::backdrop { background: rgba(0,0,0,.75); backdrop-filter: blur(4px); }
 /* admin: prévia da lista */
 .honra-prev { max-height: 460px; overflow: auto; }
 @media (max-width: 560px) { .honor-head { flex-wrap: wrap; } .honor-head select { margin-left: 0; width: 100%; max-width: none; } }
+@media (max-width: 760px) { .art-grid { grid-template-columns: 1fr !important; } }
