@@ -39,7 +39,7 @@ window.Shell = (() => {
         <button id="logout">${icon('sair')}Sair</button>
       </nav>
       <div class="me">
-        ${me.classe ? `<img class="emblem" src="/assets/img/logo-${me.classe === 'CAT' ? 'cats' : 'dogs'}.jpg" alt="Emblema ${esc(me.classe)}">` : `<span class="avatar">${initials(me.nickname)}</span>`}
+        ${me.classe ? `<img class="emblem" src="/assets/img/logo-${me.classe === 'CAT' ? 'cats' : 'dogs'}.jpg?v=2" alt="Emblema ${esc(me.classe)}">` : `<span class="avatar">${initials(me.nickname)}</span>`}
         <span><b>${esc(me.nickname)} ${me.classe ? `<span class="badge ${esc(me.classe)}">${esc(me.classe)}</span>` : ''}</b><small>${esc(ROLE_LABEL[me.role] || me.role)}</small></span>
       </div>`;
     document.getElementById('logout').addEventListener('click', async () => { await api('POST', '/api/auth/logout', {}); location.href = '/'; });

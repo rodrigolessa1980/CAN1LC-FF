@@ -38,7 +38,7 @@
 
   // pontos de honra
   const nf = n => Number(n).toLocaleString('pt-BR');
-  const emblem = c => `/assets/img/logo-${c === 'CAT' ? 'cats' : 'dogs'}.jpg`;
+  const emblem = c => `/assets/img/logo-${c === 'CAT' ? 'cats' : 'dogs'}.jpg?v=2`;
   let honra = null, hFiltro = '', hTudo = false;
   function mv(e) {
     if (e.anterior === undefined) return '<span class="mv"></span>';

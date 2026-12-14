@@ -188,7 +188,7 @@
   }
   async function drawArt() {
     const c = document.getElementById('artCanvas'), ctx = c.getContext('2d');
-    const [bg, dog, cat] = await Promise.all(['/assets/img/quadro-honra.jpg', '/assets/img/logo-dogs.jpg', '/assets/img/logo-cats.jpg'].map(loadImg));
+    const [bg, dog, cat] = await Promise.all(['/assets/img/quadro-honra.jpg', '/assets/img/logo-dogs.jpg?v=2', '/assets/img/logo-cats.jpg?v=2'].map(loadImg));
     await document.fonts.ready;
     ctx.drawImage(bg, 0, 0, 900, 1600);
     const quem = document.getElementById('art-quem').value, colA = document.getElementById('art-a').value;
