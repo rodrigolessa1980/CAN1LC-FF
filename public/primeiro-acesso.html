@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Primeiro acesso — CAN1L eSports</title>
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#050506">
+  <link rel="icon" href="/assets/img/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div class="auth">
+  <div class="auth-art">
+    <img src="/assets/img/logo-can1l.jpg" alt="CAN1L eSports">
+    <div class="quote">
+      <span class="kicker">Primeiro acesso</span>
+      <p><span class="metal">Bem-vindo</span><br><span class="red">à matilha.</span></p>
+    </div>
+  </div>
+  <div class="auth-box">
+    <div class="inner">
+      <span class="kicker">CAN1L · Membros</span>
+      <h1 class="display metal">Olá, <span id="nick"></span></h1>
+      <p class="muted" id="sub" style="margin-bottom:28px">Para continuar, crie a sua senha e cadastre o seu e-mail. O e-mail é obrigatório e será usado se você precisar recuperar a senha.</p>
+      <form class="form" id="paForm" novalidate>
+        <div class="field"><label for="pa-email">Seu e-mail</label><input id="pa-email" type="email" autocomplete="email" required></div>
+        <div id="senhaBox">
+          <div class="field"><label for="pa-pw">Nova senha</label><input id="pa-pw" type="password" autocomplete="new-password" minlength="8"><div class="hint">Mínimo de 8 caracteres. Não use a senha padrão.</div></div>
+          <div class="field" style="margin-top:18px"><label for="pa-pw2">Repita a nova senha</label><input id="pa-pw2" type="password" autocomplete="new-password" minlength="8"></div>
+        </div>
+        <div class="msg" id="paMsg" role="alert"></div>
+        <button class="btn block" type="submit">Salvar e entrar <span class="arrow">→</span></button>
+        <button class="btn ghost block" type="button" id="sair">Sair</button>
+      </form>
+    </div>
+  </div>
+</div>
+<script src="/assets/js/common.js"></script>
+<script src="/assets/js/primeiro.js"></script>
+</body>
+</html>

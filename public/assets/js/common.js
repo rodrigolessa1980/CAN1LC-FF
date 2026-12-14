@@ -6,6 +6,7 @@ window.CAN1L = (() => {
     const r = await fetch(url, opt);
     let data = {};
     try { data = await r.json(); } catch { /* sem corpo */ }
+    if (r.status === 403 && data.primeiroAcesso && location.pathname !== '/primeiro-acesso') { location.href = '/primeiro-acesso'; }
     if (!r.ok) { const e = new Error(data.error || 'Algo deu errado. Tente novamente.'); e.status = r.status; throw e; }
     return data;
   }

@@ -1,0 +1,182 @@
+{
+  "versao": "membros-2026-12-14",
+  "senhaPadraoHash": "$2a$10$hlLdZWiYDmK8KSjsOHQMAOJX.Xlz9PHpRMU/YYQZRaJYqEs5GPSB6",
+  "usuarios": [
+    {
+      "nick": "Rless",
+      "classe": "DOG",
+      "role": "admin",
+      "email": "lessa.balneario@hotmail.com"
+    },
+    {
+      "nick": "Harry",
+      "classe": "DOG",
+      "role": "admin"
+    },
+    {
+      "nick": "Sasa",
+      "classe": "CAT",
+      "role": "admin"
+    },
+    {
+      "nick": "Sol",
+      "classe": "CAT",
+      "role": "admin"
+    },
+    {
+      "nick": "CHEFE",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "PÃO",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "PATOX",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "NEGO",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "SILVER",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "PEDRIN",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "LZIN",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "PAPAKILL",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "OLÍVIA",
+      "classe": "CAT",
+      "role": "membro"
+    },
+    {
+      "nick": "TAVIN",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "BLACK",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "ARCANJO",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "LTX",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "SURICATO",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "GB",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "WS",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "JF",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "LANDER",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "PVZINX",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "LANYXZ",
+      "classe": "CAT",
+      "role": "membro"
+    },
+    {
+      "nick": "LARA",
+      "classe": "CAT",
+      "role": "membro"
+    },
+    {
+      "nick": "DEUSA",
+      "classe": "CAT",
+      "role": "membro"
+    },
+    {
+      "nick": "RAFA",
+      "classe": "CAT",
+      "role": "membro"
+    },
+    {
+      "nick": "MARIA",
+      "classe": "CAT",
+      "role": "membro"
+    },
+    {
+      "nick": "BYGOD",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "RAINHA",
+      "classe": "CAT",
+      "role": "membro"
+    },
+    {
+      "nick": "DANIXZ",
+      "classe": "CAT",
+      "role": "membro"
+    },
+    {
+      "nick": "BOLT",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "CARLOS",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "SEMPRE",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "LUA",
+      "classe": "CAT",
+      "role": "membro"
+    }
+  ]
+}

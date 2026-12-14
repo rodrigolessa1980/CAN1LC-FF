@@ -78,14 +78,14 @@
 
   function fillPerfil() {
     const f = document.getElementById('profForm');
-    f.nickname.value = me.nickname; f.uid.value = me.uid || ''; f.dispositivo.value = me.dispositivo || '';
+    f.nickname.value = me.nickname; f.email.value = me.email || ''; f.uid.value = me.uid || ''; f.dispositivo.value = me.dispositivo || '';
     document.getElementById('p-classe').value = CLASS_LABEL[me.classe] || '—';
     document.getElementById('p-funcao').value = me.funcao || '—';
   }
   document.getElementById('profForm').addEventListener('submit', async e => {
     e.preventDefault(); const f = e.target;
     try {
-      me = (await api('PATCH', '/api/me', { nickname: f.nickname.value, uid: f.uid.value, dispositivo: f.dispositivo.value })).user;
+      me = (await api('PATCH', '/api/me', { nickname: f.nickname.value, email: f.email.value, uid: f.uid.value, dispositivo: f.dispositivo.value })).user;
       document.getElementById('hello').textContent = 'Olá, ' + me.nickname;
       msg(document.getElementById('profMsg'), 'Dados atualizados.', 'ok');
     } catch (err) { msg(document.getElementById('profMsg'), err.message); }

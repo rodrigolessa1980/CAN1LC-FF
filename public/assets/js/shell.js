@@ -23,7 +23,8 @@ window.Shell = (() => {
   async function start({ page, items, onView, requireStaff }) {
     let me;
     try { me = (await api('GET', '/api/me')).user; } catch { location.replace('/entrar'); return null; }
-    const staff = ['admin', 'gestor'].includes(me.role) && me.status === 'ativo';
+    if (me.primeiroAcesso) { location.replace('/primeiro-acesso'); return null; }
+    const staff = me.role === 'admin' && me.status === 'ativo';
     if (requireStaff && !staff) { location.replace('/membros'); return null; }
 
     if (typeof items === 'function') items = items(me, staff);

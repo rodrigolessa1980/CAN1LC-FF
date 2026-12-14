@@ -102,9 +102,14 @@ function audit(actor, action, target, detail) {
    Administrador: criado a partir de ADMIN_EMAIL/ADMIN_PASSWORD, com código fixo (igual em todas as instâncias). */
 let SEED_HONRA = [];
 try { SEED_HONRA = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed', 'honra.json'), 'utf8')); } catch { /* sem seed */ }
+let SEED_MEMBROS = null;
+try { SEED_MEMBROS = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed', 'membros.json'), 'utf8')); } catch { /* sem seed */ }
+// chave de comparação de nick: sem TAG DOG/CAT, sem acentos, minúsculo
+function nickKey(n) { return String(n || '').toLowerCase().replace(/^(dog|cat)'?s?\s+/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
 let ADMIN_HASH = null;
 function applySeeds() {
   let changed = false;
+  if (!Array.isArray(db.seeds)) db.seeds = [];
   if (!Array.isArray(db.galeria)) { db.galeria = []; changed = true; }
   for (const u of db.users) if (!['admin', 'membro'].includes(u.role)) { u.role = u.role === 'gestor' ? 'admin' : 'membro'; changed = true; }
   for (const w of SEED_HONRA) if (w && w.semana && !db.honra.some(x => x.semana === w.semana)) { db.honra.push(w); changed = true; }
@@ -113,12 +118,27 @@ function applySeeds() {
     const h = crypto.createHash('sha256').update('can1l-admin:' + ADMIN_EMAIL).digest('hex');
     db.users.push({
       id: `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`,
-      email: ADMIN_EMAIL, nickname: 'Lessa', passwordHash: ADMIN_HASH,
+      email: ADMIN_EMAIL, nickname: 'Rless', passwordHash: ADMIN_HASH,
       classe: 'DOG', funcao: 'Capitão / IGL', uid: '', dispositivo: '', role: 'admin', status: 'ativo',
       publico: false, createdAt: now(), approvedAt: now()
     });
     audit(null, 'seed_admin', ADMIN_EMAIL);
     console.log('Administrador criado:', ADMIN_EMAIL);
+    changed = true;
+  }
+  // contas da guilda (seed/membros.json): aplicado uma única vez por versão
+  if (SEED_MEMBROS && !db.seeds.includes(SEED_MEMBROS.versao)) {
+    for (const m of SEED_MEMBROS.usuarios) {
+      const porEmail = m.email && db.users.find(u => u.email === m.email);
+      if (porEmail) { Object.assign(porEmail, { nickname: m.nick, classe: m.classe, role: m.role }); continue; }
+      if (db.users.some(u => nickKey(u.nickname) === nickKey(m.nick))) continue;
+      db.users.push({
+        id: id(), email: m.email || '', nickname: m.nick, passwordHash: SEED_MEMBROS.senhaPadraoHash, mustChange: true,
+        classe: m.classe, funcao: 'Ainda não definida', uid: '', dispositivo: '', role: m.role, status: 'ativo',
+        publico: false, createdAt: now(), approvedAt: now()
+      });
+    }
+    db.seeds.push(SEED_MEMBROS.versao); audit(null, 'seed_membros', SEED_MEMBROS.versao);
     changed = true;
   }
   return changed;
@@ -233,14 +253,20 @@ function auth(req, res, next) {
   if (!u || (u.sessionVersion || 0) !== (d.ver || 0) || ['recusado', 'desligado'].includes(u.status)) {
     clearSession(res); return res.status(401).json({ error: 'Faça login para continuar.' });
   }
-  req.user = u; next();
+  req.user = u;
+  if (precisaCompletar(u) && !LIVRE_PRIMEIRO_ACESSO.includes(req.path))
+    return res.status(403).json({ error: 'Conclua seu primeiro acesso: crie uma nova senha e cadastre seu e-mail.', primeiroAcesso: true });
+  next();
 }
+const precisaCompletar = u => !!u.mustChange || !u.email;
+const LIVRE_PRIMEIRO_ACESSO = ['/api/me', '/api/me/primeiro-acesso', '/api/auth/logout'];
 const ativo = (req, res, next) => req.user.status === 'ativo' ? next() : res.status(403).json({ error: 'Seu cadastro ainda aguarda aprovação da liderança.' });
 const staff = (req, res, next) => isStaff(req.user) && req.user.status === 'ativo' ? next() : res.status(403).json({ error: 'Acesso restrito à administração.' });
 
 const pub = u => ({
   id: u.id, email: u.email, nickname: u.nickname, classe: u.classe, funcao: u.funcao, uid: u.uid,
-  dispositivo: u.dispositivo, role: u.role, status: u.status, publico: !!u.publico, createdAt: u.createdAt, approvedAt: u.approvedAt || null
+  dispositivo: u.dispositivo, role: u.role, status: u.status, publico: !!u.publico, createdAt: u.createdAt, approvedAt: u.approvedAt || null,
+  mustChange: !!u.mustChange, primeiroAcesso: precisaCompletar(u)
 });
 const str = (v, max = 120) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
@@ -284,12 +310,12 @@ app.post('/api/auth/register-desativado', (req, res) => {
 });
 
 app.post('/api/auth/login', (req, res) => {
-  const email = str(req.body?.email, 160).toLowerCase();
+  const ident = str(req.body?.email ?? req.body?.login, 160);
   const password = typeof req.body?.password === 'string' ? req.body.password : '';
-  const key = req.ip + '|' + email;
+  const key = req.ip + '|' + ident.toLowerCase();
   if (limited(key)) return res.status(429).json({ error: 'Muitas tentativas. Aguarde 15 minutos.' });
-  const u = db.users.find(x => x.email === email);
-  if (!u || !bcrypt.compareSync(password, u.passwordHash)) { hit(key); return res.status(401).json({ error: 'E-mail ou senha incorretos.' }); }
+  const u = ident.includes('@') ? db.users.find(x => x.email && x.email === ident.toLowerCase()) : db.users.find(x => nickKey(x.nickname) === nickKey(ident));
+  if (!ident || !u || !bcrypt.compareSync(password, u.passwordHash)) { hit(key); return res.status(401).json({ error: 'Nick/e-mail ou senha incorretos.' }); }
   if (u.status === 'recusado') return res.status(403).json({ error: 'Seu cadastro não foi aprovado. Fale com a liderança.' });
   if (u.status === 'desligado') return res.status(403).json({ error: 'Seu acesso à área interna foi encerrado.' });
   attempts.delete(key);
@@ -302,12 +328,37 @@ app.post('/api/auth/logout', (req, res) => { clearSession(res); res.json({ ok: t
 
 app.get('/api/me', auth, (req, res) => res.json({ user: pub(req.user), funcoes: FUNCOES }));
 
+app.post('/api/me/primeiro-acesso', auth, (req, res) => {
+  const u = req.user, b = req.body || {};
+  const email = str(b.email, 160).toLowerCase();
+  if (!emailOk(email)) return res.status(400).json({ error: 'Informe um e-mail válido. Ele será usado para recuperar sua senha.' });
+  if (db.users.some(x => x.id !== u.id && x.email === email)) return res.status(409).json({ error: 'Este e-mail já está em uso por outro membro.' });
+  if (u.mustChange) {
+    const nova = typeof b.novaSenha === 'string' ? b.novaSenha : '';
+    if (nova.length < 8 || nova.length > 72) return res.status(400).json({ error: 'A nova senha deve ter entre 8 e 72 caracteres.' });
+    if (nova === '123456' || bcrypt.compareSync(nova, u.passwordHash)) return res.status(400).json({ error: 'Escolha uma senha diferente da senha padrão.' });
+    u.passwordHash = bcrypt.hashSync(nova, 12);
+    u.mustChange = false;
+    u.sessionVersion = (u.sessionVersion || 0) + 1;
+  }
+  u.email = email;
+  audit(u.id, 'primeiro_acesso', u.id); save();
+  setSession(res, u);
+  res.json({ user: pub(u) });
+});
+
 app.patch('/api/me', auth, (req, res) => {
   const u = req.user, b = req.body || {};
+  if (b.email !== undefined) {
+    const email = str(b.email, 160).toLowerCase();
+    if (!emailOk(email)) return res.status(400).json({ error: 'O e-mail é obrigatório e precisa ser válido.' });
+    if (db.users.some(x => x.id !== u.id && x.email === email)) return res.status(409).json({ error: 'Este e-mail já está em uso por outro membro.' });
+    u.email = email;
+  }
   if (b.nickname !== undefined) {
     const n = str(b.nickname, 24);
     if (n.length < 2) return res.status(400).json({ error: 'Nickname muito curto.' });
-    if (db.users.some(x => x.id !== u.id && x.nickname.toLowerCase() === n.toLowerCase())) return res.status(409).json({ error: 'Nickname já em uso.' });
+    if (db.users.some(x => x.id !== u.id && nickKey(x.nickname) === nickKey(n))) return res.status(409).json({ error: 'Nickname já em uso.' });
     u.nickname = n;
   }
   // função e classe são definidas somente pela administração (liberam as trilhas)
@@ -464,12 +515,13 @@ app.patch('/api/admin/usuarios/:id', auth, staff, (req, res) => {
   if (b.nickname !== undefined) {
     const n = str(b.nickname, 24);
     if (n.length < 2) return res.status(400).json({ error: 'Nickname muito curto.' });
-    if (db.users.some(x => x.id !== u.id && x.nickname.toLowerCase() === n.toLowerCase())) return res.status(409).json({ error: 'Nickname já em uso.' });
+    if (db.users.some(x => x.id !== u.id && nickKey(x.nickname) === nickKey(n))) return res.status(409).json({ error: 'Nickname já em uso.' });
     u.nickname = n;
   }
   if (b.novaSenha !== undefined) {
-    if (typeof b.novaSenha !== 'string' || b.novaSenha.length < 8 || b.novaSenha.length > 72) return res.status(400).json({ error: 'A nova senha deve ter entre 8 e 72 caracteres.' });
+    if (typeof b.novaSenha !== 'string' || b.novaSenha.length < 6 || b.novaSenha.length > 72) return res.status(400).json({ error: 'A senha provisória deve ter entre 6 e 72 caracteres.' });
     u.passwordHash = bcrypt.hashSync(b.novaSenha, 12);
+    u.mustChange = true;   // o membro cria a própria senha no próximo acesso
     u.sessionVersion = (u.sessionVersion || 0) + 1;
     audit(req.user.id, 'admin_reset_password', u.id); save();
     return res.json({ user: pub(u) });
@@ -479,15 +531,17 @@ app.patch('/api/admin/usuarios/:id', auth, staff, (req, res) => {
 });
 
 app.post('/api/admin/usuarios', auth, staff, (req, res) => {
-  // cadastro manual pela liderança (já entra como ativo)
+  // cadastro feito pelo ADM: entra ativo, com senha provisória e troca obrigatória no primeiro acesso
   const b = req.body || {};
   const email = str(b.email, 160).toLowerCase(), nickname = str(b.nickname, 24), classe = str(b.classe, 3).toUpperCase();
-  if (!emailOk(email) || nickname.length < 2 || !CLASSES.includes(classe)) return res.status(400).json({ error: 'Preencha e-mail, nickname e classe (DOG/CAT).' });
-  if (typeof b.password !== 'string' || b.password.length < 8) return res.status(400).json({ error: 'Senha provisória com no mínimo 8 caracteres.' });
-  if (db.users.some(u => u.email === email)) return res.status(409).json({ error: 'E-mail já cadastrado.' });
-  if (db.users.some(u => u.nickname.toLowerCase() === nickname.toLowerCase())) return res.status(409).json({ error: 'Nickname já em uso.' });
-  const role = ROLES.includes(b.role) && (b.role !== 'admin' || req.user.role === 'admin') ? b.role : 'membro';
-  const u = { id: id(), email, nickname, passwordHash: bcrypt.hashSync(b.password, 12), classe, funcao: FUNCOES.includes(b.funcao) ? b.funcao : 'Ainda não definida', uid: '', dispositivo: '', role, status: 'ativo', publico: false, createdAt: now(), approvedAt: now() };
+  if (nickname.length < 2 || !CLASSES.includes(classe)) return res.status(400).json({ error: 'Preencha o nickname e a classe (DOG/CAT).' });
+  if (email && !emailOk(email)) return res.status(400).json({ error: 'E-mail inválido (pode deixar em branco: o membro cadastra no primeiro acesso).' });
+  const senha = typeof b.password === 'string' && b.password ? b.password : '123456';
+  if (senha.length < 6) return res.status(400).json({ error: 'Senha provisória com no mínimo 6 caracteres.' });
+  if (email && db.users.some(u => u.email === email)) return res.status(409).json({ error: 'E-mail já cadastrado.' });
+  if (db.users.some(u => nickKey(u.nickname) === nickKey(nickname))) return res.status(409).json({ error: 'Nickname já em uso.' });
+  const role = ROLES.includes(b.role) ? b.role : 'membro';
+  const u = { id: id(), email, nickname, passwordHash: bcrypt.hashSync(senha, 12), mustChange: true, classe, funcao: FUNCOES.includes(b.funcao) ? b.funcao : 'Ainda não definida', uid: '', dispositivo: '', role, status: 'ativo', publico: false, createdAt: now(), approvedAt: now() };
   db.users.push(u); audit(req.user.id, 'admin_create_user', u.id); save();
   res.status(201).json({ user: pub(u) });
 });
