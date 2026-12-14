@@ -34,9 +34,8 @@
     const list = galeria.filter(g => !gFiltro || g.classe === gFiltro);
     el.innerHTML = list.length ? list.map(g => `
       <button class="gcard ${g.classe === 'CAT' ? 'cat' : 'dog'}" data-g="${esc(g.id)}" aria-label="Ver ${esc(g.nick)}">
-        <img src="${esc(g.foto)}" alt="${esc(g.nick)}" loading="lazy">
-        <img class="em" src="${gEm(g.classe)}" alt="">
-        <span class="gi"><span class="badge ${esc(g.classe)}">${esc(g.classe)}</span><b>${esc(g.nick)}</b>${g.funcao ? `<small>${esc(g.funcao)}</small>` : ''}</span>
+        <span class="gimg"><img src="${esc(g.foto)}" alt="${esc(g.nick)}" loading="lazy"></span>
+        <span class="gi"><img class="em" src="${gEm(g.classe)}" alt=""><span><b>${esc(g.classe)} ${esc(g.nick)}</b><small>${esc(g.legenda || g.funcao || 'Membro da CAN1L')}</small></span></span>
       </button>`).join('') : `<div class="empty" style="grid-column:1/-1"><b>${galeria.length ? 'Ninguém nesta categoria' : 'Galeria em breve'}</b>${galeria.length ? '' : 'As fotos da matilha serão publicadas pela administração.'}</div>`;
   }
   api('GET', '/api/public/galeria').then(d => { galeria = d.galeria; renderGaleria(); }).catch(() => { galeria = []; renderGaleria(); });
