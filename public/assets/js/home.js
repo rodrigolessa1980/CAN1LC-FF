@@ -21,6 +21,9 @@
   api('GET', '/api/public/matilha').then(d => {
     document.querySelector('[data-count="dogs"]').textContent = d.dogs;
     document.querySelector('[data-count="cats"]').textContent = d.cats;
+    for (const c of ['DOG', 'CAT'])
+      document.getElementById('lista' + c).innerHTML = d.membros.filter(m => m.classe === c)
+        .map(m => `<li><span>${esc(m.nickname)}</span>${m.adm ? '<small title="Administração">ADM</small>' : ''}</li>`).join('');
   }).catch(() => {});
 
   // galeria de membros (gerenciada pela administração)

@@ -551,3 +551,13 @@ dialog::backdrop { background: rgba(0,0,0,.75); backdrop-filter: blur(4px); }
 @media (max-width: 560px) { .gform-grid { grid-template-columns: 1fr !important; } }
 .email-notice { margin-bottom: 26px; align-items: center; }
 .email-notice p { font-size: 13.5px; }
+
+/* lista de membros dentro dos cartões DOG / CAT */
+.classes { align-items: start; }
+.klass-list { grid-column: 1 / -1; list-style: none; margin: 4px 0 0; padding: 22px 0 0; border-top: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 14px; }
+.klass-list:empty { display: none; }
+.klass-list li { display: flex; align-items: center; gap: 10px; font: 600 14px/1.2 var(--body); color: #e4e3ea; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: rgba(255,255,255,.015); min-width: 0; }
+.klass-list li::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--k); flex: none; box-shadow: 0 0 8px var(--k); }
+.klass-list li span { text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.klass-list li small { margin-left: auto; font: 800 9px/1 var(--body); letter-spacing: .14em; color: var(--k); border: 1px solid var(--k); padding: 3px 5px; border-radius: 2px; }

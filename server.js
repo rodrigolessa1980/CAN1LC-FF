@@ -479,7 +479,9 @@ app.get('/api/public/matilha', (req, res) => {
     total: ativos.length,
     dogs: ativos.filter(u => u.classe === 'DOG').length,
     cats: ativos.filter(u => u.classe === 'CAT').length,
-    membros: ativos.filter(u => u.publico).map(u => ({ nickname: u.nickname, classe: u.classe, funcao: u.funcao, role: u.role }))
+    // lista pública da matilha: somente nick, classe e se é ADM (ordem alfabética)
+    membros: ativos.filter(u => CLASSES.includes(u.classe)).map(u => ({ nickname: u.nickname, classe: u.classe, adm: u.role === 'admin' }))
+      .sort((a, b) => a.nickname.localeCompare(b.nickname, 'pt-BR', { sensitivity: 'base' }))
   });
 });
 
