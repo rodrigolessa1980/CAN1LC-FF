@@ -46,33 +46,51 @@ if (!SECRET) {
    os dados ficam nele e são permanentes, compartilhados entre todas as instâncias. */
 const KV_URL = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, '');
 const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
-const USE_KV = !!(KV_URL && KV_TOKEN);
-const KV_KEY = process.env.KV_KEY || 'can1l:db';
+// Supabase: tabela public.app_state (key text primary key, data jsonb, updated_at timestamptz)
+const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
+const USE_SB = !!(SB_URL && SB_KEY);
+const USE_KV = !USE_SB && !!(KV_URL && KV_TOKEN);
+const USE_REMOTE = USE_SB || USE_KV;
+const STATE_KEY = process.env.STATE_KEY || 'can1l:db';
+const SB_HEADERS = { apikey: SB_KEY, 'Content-Type': 'application/json', ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}) };
 const EMPTY = { users: [], applications: [], agenda: [], attendance: [], progress: [], audit: [], videos: {}, honra: [] };
 let db;
 try { db = { ...EMPTY, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch { db = structuredClone(EMPTY); }
+const now = () => new Date().toISOString();
 let pendingWrite = Promise.resolve();
+const logFail = e => console.error('Falha ao gravar no banco:', e.message || e);
 function save() {
-  const json = JSON.stringify(db);
+  if (USE_SB) {
+    const body = JSON.stringify({ key: STATE_KEY, data: db, updated_at: now() });
+    pendingWrite = fetch(`${SB_URL}/rest/v1/app_state?on_conflict=key`, { method: 'POST', headers: { ...SB_HEADERS, Prefer: 'resolution=merge-duplicates,return=minimal' }, body })
+      .then(async r => { if (!r.ok) logFail(r.status + ' ' + await r.text()); }).catch(logFail);
+    return;
+  }
   if (USE_KV) {
-    pendingWrite = fetch(`${KV_URL}/set/${encodeURIComponent(KV_KEY)}`, { method: 'POST', headers: { Authorization: `Bearer ${KV_TOKEN}` }, body: json })
-      .then(r => { if (!r.ok) console.error('Falha ao gravar no banco:', r.status); })
-      .catch(e => console.error('Falha ao gravar no banco:', e.message));
+    pendingWrite = fetch(`${KV_URL}/set/${encodeURIComponent(STATE_KEY)}`, { method: 'POST', headers: { Authorization: `Bearer ${KV_TOKEN}` }, body: JSON.stringify(db) })
+      .then(r => { if (!r.ok) logFail(r.status); }).catch(logFail);
     return;
   }
   const tmp = DB_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
   fs.renameSync(tmp, DB_FILE);
 }
-async function loadFromKV() {
-  const r = await fetch(`${KV_URL}/get/${encodeURIComponent(KV_KEY)}`, { headers: { Authorization: `Bearer ${KV_TOKEN}` } });
-  if (!r.ok) throw new Error('banco respondeu ' + r.status);
-  const { result } = await r.json();
-  db = { ...EMPTY, ...(result ? JSON.parse(result) : {}) };
+async function loadRemote() {
+  let data = null;
+  if (USE_SB) {
+    const r = await fetch(`${SB_URL}/rest/v1/app_state?key=eq.${encodeURIComponent(STATE_KEY)}&select=data`, { headers: SB_HEADERS });
+    if (!r.ok) throw new Error('Supabase respondeu ' + r.status + ' ' + (await r.text()).slice(0, 200));
+    const rows = await r.json(); data = rows[0]?.data || null;
+  } else {
+    const r = await fetch(`${KV_URL}/get/${encodeURIComponent(STATE_KEY)}`, { headers: { Authorization: `Bearer ${KV_TOKEN}` } });
+    if (!r.ok) throw new Error('banco respondeu ' + r.status);
+    const { result } = await r.json(); data = result ? JSON.parse(result) : null;
+  }
+  db = { ...EMPTY, ...(data || {}) };
   if (applySeeds()) save();
 }
 const id = () => crypto.randomUUID();
-const now = () => new Date().toISOString();
 function audit(actor, action, target, detail) {
   db.audit.push({ id: id(), at: now(), actor: actor || null, action, target: target || null, detail: detail || null });
   if (db.audit.length > 3000) db.audit = db.audit.slice(-3000);
@@ -102,7 +120,7 @@ function applySeeds() {
   }
   return changed;
 }
-if (!USE_KV && applySeeds()) save();
+if (!USE_REMOTE && applySeeds()) save();
 
 /* ---------- constantes de domínio ---------- */
 const CLASSES = ['DOG', 'CAT'];               // DOG = masculino · CAT = feminino
@@ -181,9 +199,9 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '50kb' }));
-if (USE_KV) {
+if (USE_REMOTE) {
   app.use('/api', async (req, res, next) => {
-    try { await loadFromKV(); } catch (e) { console.error(e); return res.status(503).json({ error: 'Banco de dados indisponível. Tente novamente.' }); }
+    try { await loadRemote(); } catch (e) { console.error(e); return res.status(503).json({ error: 'Banco de dados indisponível. Tente novamente.' }); }
     const json = res.json.bind(res);
     res.json = body => { pendingWrite.finally(() => json(body)); return res; };
     next();
