@@ -17,13 +17,14 @@
     const cta = document.getElementById('navCta'); cta.href = '/membros'; cta.textContent = 'Área do membro';
   }).catch(() => {});
 
+  const fem = (t, c) => c === 'CAT' ? ({ Competidor: 'Competidora', 'Criador de conteúdo': 'Criadora de conteúdo' }[t] || t) : t;
   // contagem real de DOGs e CATs
   api('GET', '/api/public/matilha').then(d => {
     document.querySelector('[data-count="dogs"]').textContent = d.dogs;
     document.querySelector('[data-count="cats"]').textContent = d.cats;
     for (const c of ['DOG', 'CAT'])
       document.getElementById('lista' + c).innerHTML = d.membros.filter(m => m.classe === c)
-        .map(m => `<li><span class="nk">${esc(m.nickname)}</span><span class="ps">${m.posicao ? esc(m.posicao) : 'Posição a definir'}</span></li>`).join('');
+        .map(m => `<li><span class="nk">${esc(m.nickname)}</span><span class="ps">${(m.etiquetas || []).length ? m.etiquetas.map(t => `<em>${esc(fem(t, c))}</em>`).join('') : '<i>—</i>'}</span></li>`).join('');
   }).catch(() => {});
 
   // galeria de membros (gerenciada pela administração)

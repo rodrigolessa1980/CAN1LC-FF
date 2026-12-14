@@ -11,6 +11,17 @@
        { id: 'agenda', label: 'Agenda' }, { id: 'rotina', label: 'Rotina semanal' }, { id: 'matilha', label: 'Matilha' }]
     : [{ id: 'painel', label: 'Área do membro', icon: 'painel' }, { id: 'trilhas', label: 'Vídeos das trilhas', icon: 'video' }];
 
+  const fem = (t, c) => c === 'CAT' ? ({ Competidor: 'Competidora', 'Criador de conteúdo': 'Criadora de conteúdo' }[t] || t) : t;
+  let ETIQ = [], MAXE = 4;
+  api('GET', '/api/me').then(d => { ETIQ = d.etiquetas || []; MAXE = d.maxEtiquetas || 4; if (document.getElementById('profForm').nickname.value) renderEtiq(); }).catch(() => {});
+  function renderEtiq() {
+    const box = document.getElementById('p-etiq'), mine = new Set(me.etiquetas || []);
+    box.innerHTML = ETIQ.map(t => `<label><input type="checkbox" value="${esc(t)}" ${mine.has(t) ? 'checked' : ''}><span>${esc(fem(t, me.classe))}</span></label>`).join('');
+    box.onchange = e => {
+      const marcadas = box.querySelectorAll('input:checked');
+      if (marcadas.length > MAXE) { e.target.checked = false; toast(`Escolha no máximo ${MAXE} etiquetas.`); }
+    };
+  }
   let pending = false;
   const shell = await Shell.start({
     page: 'membros', items: itemsFor,
@@ -81,11 +92,12 @@
     f.nickname.value = me.nickname; f.email.value = me.email || ''; f.uid.value = me.uid || ''; f.dispositivo.value = me.dispositivo || '';
     document.getElementById('p-classe').value = CLASS_LABEL[me.classe] || '—';
     document.getElementById('p-funcao').value = me.funcao || '—';
+    if (ETIQ.length) renderEtiq();
   }
   document.getElementById('profForm').addEventListener('submit', async e => {
     e.preventDefault(); const f = e.target;
     try {
-      const r = await api('PATCH', '/api/me', { nickname: f.nickname.value, email: f.email.value, uid: f.uid.value, dispositivo: f.dispositivo.value }); me = r.user;
+      const r = await api('PATCH', '/api/me', { nickname: f.nickname.value, email: f.email.value, uid: f.uid.value, dispositivo: f.dispositivo.value, etiquetas: [...document.querySelectorAll('#p-etiq input:checked')].map(i => i.value) }); me = r.user;
       document.getElementById('hello').textContent = 'Olá, ' + me.nickname;
       msg(document.getElementById('profMsg'), r.emailEnviado ? 'Dados atualizados. Enviamos um link para confirmar o novo e-mail.' : 'Dados atualizados.', 'ok');
     } catch (err) { msg(document.getElementById('profMsg'), err.message); }

@@ -202,6 +202,10 @@ async function enviarConfirmacao(u) {
 
 /* ---------- constantes de domínio ---------- */
 const CLASSES = ['DOG', 'CAT'];               // DOG = masculino · CAT = feminino
+// etiquetas que o próprio membro escolhe no perfil (aparecem na lista pública da matilha)
+const ETIQUETAS = ['Competidor', 'Streamer', 'Criador de conteúdo', 'Rushador', 'Suporte', 'Sniper', 'IGL', 'Coach'];
+const MAX_ETIQUETAS = 4;
+const limpaEtiquetas = v => Array.isArray(v) ? [...new Set(v.filter(x => ETIQUETAS.includes(x)))].slice(0, MAX_ETIQUETAS) : [];
 const ROLES = ['admin', 'membro'];   // ADM (acesso total) e Membro
 const STATUS = ['pendente', 'ativo', 'recusado', 'desligado'];
 const FUNCOES = ['Rushador 1 (abertura)', 'Rushador 2 (cobertura)', 'Rushador 3 (flanco)', 'Suporte', 'Capitão / IGL', 'Sniper', 'Coach / Treinador', 'Ainda não definida'];
@@ -321,7 +325,7 @@ const staff = (req, res, next) => isStaff(req.user) && req.user.status === 'ativ
 const pub = u => ({
   id: u.id, email: u.email, nickname: u.nickname, classe: u.classe, funcao: u.funcao, uid: u.uid,
   dispositivo: u.dispositivo, role: u.role, status: u.status, publico: !!u.publico, createdAt: u.createdAt, approvedAt: u.approvedAt || null,
-  mustChange: !!u.mustChange, primeiroAcesso: precisaCompletar(u), emailConfirmado: !!(u.email && u.emailConfirmado), envioEmail: MAIL_ON
+  etiquetas: u.etiquetas || [], mustChange: !!u.mustChange, primeiroAcesso: precisaCompletar(u), emailConfirmado: !!(u.email && u.emailConfirmado), envioEmail: MAIL_ON
 });
 const str = (v, max = 120) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
@@ -381,7 +385,7 @@ app.post('/api/auth/login', (req, res) => {
 
 app.post('/api/auth/logout', (req, res) => { clearSession(res); res.json({ ok: true }); });
 
-app.get('/api/me', auth, (req, res) => res.json({ user: pub(req.user), funcoes: FUNCOES }));
+app.get('/api/me', auth, (req, res) => res.json({ user: pub(req.user), funcoes: FUNCOES, etiquetas: ETIQUETAS, maxEtiquetas: MAX_ETIQUETAS }));
 
 app.post('/api/me/primeiro-acesso', auth, async (req, res) => {
   const u = req.user, b = req.body || {};
@@ -418,6 +422,7 @@ app.patch('/api/me', auth, async (req, res) => {
     u.nickname = n;
   }
   // função e classe são definidas somente pela administração (liberam as trilhas)
+  if (b.etiquetas !== undefined) u.etiquetas = limpaEtiquetas(b.etiquetas);
   if (b.uid !== undefined) u.uid = str(b.uid, 20);
   if (b.dispositivo !== undefined) u.dispositivo = str(b.dispositivo, 60);
   if (b.publico !== undefined) u.publico = !!b.publico;
@@ -493,7 +498,7 @@ app.get('/api/public/matilha', (req, res) => {
     dogs: ativos.filter(u => u.classe === 'DOG').length,
     cats: ativos.filter(u => u.classe === 'CAT').length,
     // lista pública da matilha: somente nick, classe e se é ADM (ordem alfabética)
-    membros: ativos.filter(u => CLASSES.includes(u.classe)).map(u => ({ nickname: u.nickname, classe: u.classe, posicao: u.funcao && u.funcao !== 'Ainda não definida' ? u.funcao.replace(/\s*\(.*\)\s*$/, '') : '' }))
+    membros: ativos.filter(u => CLASSES.includes(u.classe)).map(u => ({ nickname: u.nickname, classe: u.classe, etiquetas: u.etiquetas || [] }))
       .sort((a, b) => a.nickname.localeCompare(b.nickname, 'pt-BR', { sensitivity: 'base' }))
   });
 });
@@ -622,6 +627,7 @@ app.patch('/api/admin/usuarios/:id', auth, staff, (req, res) => {
   }
   if (b.classe !== undefined && CLASSES.includes(b.classe)) u.classe = b.classe;
   if (b.funcao !== undefined && FUNCOES.includes(b.funcao)) u.funcao = b.funcao;
+  if (b.etiquetas !== undefined) u.etiquetas = limpaEtiquetas(b.etiquetas);
   if (b.nickname !== undefined) {
     const n = str(b.nickname, 24);
     if (n.length < 2) return res.status(400).json({ error: 'Nickname muito curto.' });

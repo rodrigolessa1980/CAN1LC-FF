@@ -520,18 +520,18 @@ dialog::backdrop { background: rgba(0,0,0,.75); backdrop-filter: blur(4px); }
 @media (max-width: 760px) { .art-grid { grid-template-columns: 1fr !important; } }
 
 /* ---------- Galeria de membros ---------- */
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 26px; }
-.gcard { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line-2); background: var(--panel); cursor: zoom-in; border-radius: 6px; padding: 0; text-align: left; color: inherit; font: inherit; transition: transform .5s var(--ease), box-shadow .5s, border-color .5s; }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(46%, 190px), 1fr)); gap: 16px; max-width: 1100px; }
+.gcard { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--line); background: transparent; cursor: zoom-in; border-radius: 4px; padding: 0; text-align: left; color: inherit; font: inherit; transition: transform .45s var(--ease), border-color .45s, box-shadow .45s; }
 .gcard.dog { --k: var(--dog); } .gcard.cat { --k: var(--cat); }
-.gcard:hover { transform: translateY(-6px); border-color: var(--k); box-shadow: 0 30px 70px -30px var(--k); }
+.gcard:hover { transform: translateY(-3px); border-color: color-mix(in srgb, var(--k) 60%, transparent); box-shadow: 0 18px 40px -26px var(--k); }
 .gcard .gimg { display: block; aspect-ratio: 1126 / 1397; overflow: hidden; background: #000; }
-.gcard .gimg img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform .8s var(--ease); }
-.gcard:hover .gimg img { transform: scale(1.03); }
-.gcard .gi { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border-top: 2px solid var(--k); background: linear-gradient(180deg, rgba(138,28,255,.08), transparent); }
-.gcard .gi b { display: block; font: 700 1.25rem/1.1 var(--display); letter-spacing: .06em; color: #fff; text-transform: uppercase; }
-.gcard .gi small { color: var(--silver-2); font-size: 13px; }
-.gcard .em { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--k); object-fit: cover; flex: none; }
-.gal-dialog { padding: 0; width: min(760px, 96vw); background: var(--panel); border: 1px solid var(--line-2); overflow: hidden; }
+.gcard .gimg img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; transition: transform .8s var(--ease), opacity .4s; opacity: .94; }
+.gcard:hover .gimg img { transform: scale(1.02); opacity: 1; }
+.gcard .gi { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-top: 1px solid color-mix(in srgb, var(--k) 45%, transparent); }
+.gcard .gi b { display: block; font: 600 .82rem/1.2 var(--body); letter-spacing: .12em; color: #fff; text-transform: uppercase; }
+.gcard .gi small { color: var(--muted); font-size: 11.5px; }
+.gcard .em { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--line-2); object-fit: cover; flex: none; opacity: .9; }
+.gal-dialog { padding: 0; width: min(620px, 94vw); background: var(--panel); border: 1px solid var(--line-2); overflow: hidden; }
 .gal-dialog img { width: 100%; max-height: 82vh; object-fit: contain; background: #000; display: block; }
 .gal-cap { padding: 20px 24px 24px; }
 .gal-cap b { display: block; font: 700 1.5rem/1.1 var(--display); letter-spacing: .06em; color: #fff; }
@@ -557,9 +557,19 @@ dialog::backdrop { background: rgba(0,0,0,.75); backdrop-filter: blur(4px); }
 .klass-list { grid-column: 1 / -1; list-style: none; margin: 4px 0 0; padding: 22px 0 0; border-top: 1px solid var(--line);
   display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px 14px; }
 .klass-list:empty { display: none; }
-.klass-list li { display: grid; grid-template-columns: 6px 1fr; column-gap: 10px; row-gap: 3px; align-items: center; font: 600 14px/1.2 var(--body); color: #e4e3ea; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: rgba(255,255,255,.015); min-width: 0; }
-.klass-list li::before { grid-row: 1 / 3; content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--k); flex: none; box-shadow: 0 0 8px var(--k); }
+.klass-list li { display: grid; grid-template-columns: 6px 1fr; column-gap: 10px; row-gap: 6px; align-items: center; font: 600 14px/1.2 var(--body); color: #e4e3ea; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px; background: rgba(255,255,255,.015); min-width: 0; }
+.klass-list li::before { grid-row: 1 / 3; align-self: start; margin-top: 5px; content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--k); flex: none; box-shadow: 0 0 8px var(--k); }
 .klass-list li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .klass-list li .nk { text-transform: uppercase; }
-.klass-list li .ps { font: 500 11.5px/1.2 var(--body); color: var(--muted); }
+.klass-list li .ps { display: flex; flex-wrap: wrap; gap: 4px; white-space: normal; }
+.klass-list li .ps em { font: 700 9.5px/1 var(--body); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--k); border: 1px solid color-mix(in srgb, var(--k) 55%, transparent); background: color-mix(in srgb, var(--k) 10%, transparent); padding: 3px 6px; border-radius: 2px; }
+.klass-list li .ps i { font-style: normal; color: var(--muted); font-size: 12px; }
+.tag-pick { display: flex; flex-wrap: wrap; gap: 8px; }
+.tag-pick label { cursor: pointer; }
+.tag-pick input { position: absolute; opacity: 0; pointer-events: none; }
+.tag-pick span { display: inline-block; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 40px; font: 700 11px/1 var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--silver-2); transition: all .2s; }
+.tag-pick input:checked + span { border-color: var(--red); background: var(--red-soft); color: #fff; }
+.tag-pick input:focus-visible + span { outline: 2px solid var(--red-hot); outline-offset: 2px; }
 .klass-list li small { margin-left: auto; font: 800 9px/1 var(--body); letter-spacing: .14em; color: var(--k); border: 1px solid var(--k); padding: 3px 5px; border-radius: 2px; }
+.klass-list { align-items: start; }
+.klass-list li { align-content: start; }
