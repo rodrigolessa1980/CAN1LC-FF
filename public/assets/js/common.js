@@ -18,7 +18,7 @@ window.CAN1L = (() => {
     clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 3200);
   }
   function msg(el, text, type = 'err') { el.textContent = text; el.className = 'msg show ' + type; }
-  const ROLE_LABEL = { admin: 'Administrador', gestor: 'Gestor', treinador: 'Treinador', capitao: 'Capitão', membro: 'Membro' };
+  const ROLE_LABEL = { admin: 'ADM', membro: 'Membro' };
   const CLASS_LABEL = { DOG: 'DOG · Masculino', CAT: 'CAT · Feminino' };
   function reveal() {
     const els = document.querySelectorAll('.reveal');

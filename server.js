@@ -55,7 +55,7 @@ const USE_KV = !USE_SB && !!(KV_URL && KV_TOKEN);
 const USE_REMOTE = USE_SB || USE_KV;
 const STATE_KEY = process.env.STATE_KEY || 'can1l:db';
 const SB_HEADERS = { apikey: SB_KEY, 'Content-Type': 'application/json', ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}) };
-const EMPTY = { users: [], applications: [], agenda: [], attendance: [], progress: [], audit: [], videos: {}, honra: [] };
+const EMPTY = { users: [], applications: [], agenda: [], attendance: [], progress: [], audit: [], videos: {}, honra: [], galeria: [] };
 let db;
 try { db = { ...EMPTY, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch { db = structuredClone(EMPTY); }
 const now = () => new Date().toISOString();
@@ -105,6 +105,8 @@ try { SEED_HONRA = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed', 'honr
 let ADMIN_HASH = null;
 function applySeeds() {
   let changed = false;
+  if (!Array.isArray(db.galeria)) { db.galeria = []; changed = true; }
+  for (const u of db.users) if (!['admin', 'membro'].includes(u.role)) { u.role = u.role === 'gestor' ? 'admin' : 'membro'; changed = true; }
   for (const w of SEED_HONRA) if (w && w.semana && !db.honra.some(x => x.semana === w.semana)) { db.honra.push(w); changed = true; }
   if (ADMIN_EMAIL && ADMIN_PASSWORD && !db.users.some(u => u.email === ADMIN_EMAIL)) {
     ADMIN_HASH = ADMIN_HASH || bcrypt.hashSync(ADMIN_PASSWORD, 12);
@@ -125,7 +127,7 @@ if (!USE_REMOTE && applySeeds()) save();
 
 /* ---------- constantes de domínio ---------- */
 const CLASSES = ['DOG', 'CAT'];               // DOG = masculino · CAT = feminino
-const ROLES = ['admin', 'gestor', 'treinador', 'capitao', 'membro'];
+const ROLES = ['admin', 'membro'];   // ADM (acesso total) e Membro
 const STATUS = ['pendente', 'ativo', 'recusado', 'desligado'];
 const FUNCOES = ['Rushador 1 (abertura)', 'Rushador 2 (cobertura)', 'Rushador 3 (flanco)', 'Suporte', 'Capitão / IGL', 'Sniper', 'Coach / Treinador', 'Ainda não definida'];
 // Vídeos de treinamento: apenas o ID do YouTube é guardado (nada de arquivo de vídeo no servidor)
@@ -157,7 +159,9 @@ function parseHonra(text) {
   return { entradas, semTag, ignoradas };
 }
 const normNick = n => String(n || '').toLowerCase().replace(/^(dog|cat)'?s?\s+/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
-const isStaff = u => u && ['admin', 'gestor'].includes(u.role);
+const isStaff = u => u && u.role === 'admin';
+// trilhas liberadas: ADM e Coach veem todas; membro vê as comuns + as da sua função
+const trilhasDo = u => (isStaff(u) || u.funcao === 'Coach / Treinador') ? TRILHAS : TRILHAS.filter(t => t.funcoes.includes('*') || t.funcoes.includes(u.funcao));
 
 /* ---------- sessão ---------- */
 const COOKIE = 'canil_sess';
@@ -194,12 +198,13 @@ app.use((req, res, next) => {
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Content-Security-Policy', [
     "default-src 'self'", "script-src 'self'", "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: https://i.ytimg.com", "frame-src https://www.youtube-nocookie.com",
+    "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data: blob: https://i.ytimg.com https://*.supabase.co", "frame-src https://www.youtube-nocookie.com",
     "connect-src 'self'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'"
   ].join('; '));
   next();
 });
-app.use(express.json({ limit: '50kb' }));
+const jsonSmall = express.json({ limit: '50kb' }), jsonBig = express.json({ limit: '4mb' });
+app.use((req, res, next) => (req.path.startsWith('/api/admin/galeria') ? jsonBig : jsonSmall)(req, res, next));
 if (USE_REMOTE) {
   app.use('/api', async (req, res, next) => {
     try { await loadRemote(); }
@@ -251,7 +256,8 @@ function limited(key) {
 function hit(key) { (attempts.get(key) || attempts.set(key, []).get(key)).push(Date.now()); }
 
 /* ================= AUTENTICAÇÃO ================= */
-app.post('/api/auth/register', (req, res) => {
+app.post('/api/auth/register', (req, res) => res.status(403).json({ error: 'O cadastro de membros é feito somente pela administração.' }));
+app.post('/api/auth/register-desativado', (req, res) => {
   const b = req.body || {};
   const email = str(b.email, 160).toLowerCase();
   const nickname = str(b.nickname, 24);
@@ -304,7 +310,7 @@ app.patch('/api/me', auth, (req, res) => {
     if (db.users.some(x => x.id !== u.id && x.nickname.toLowerCase() === n.toLowerCase())) return res.status(409).json({ error: 'Nickname já em uso.' });
     u.nickname = n;
   }
-  if (b.funcao !== undefined && FUNCOES.includes(b.funcao)) u.funcao = b.funcao;
+  // função e classe são definidas somente pela administração (liberam as trilhas)
   if (b.uid !== undefined) u.uid = str(b.uid, 20);
   if (b.dispositivo !== undefined) u.dispositivo = str(b.dispositivo, 60);
   if (b.publico !== undefined) u.publico = !!b.publico;
@@ -374,19 +380,19 @@ app.get('/api/me/honra', auth, (req, res) => {
 
 app.get('/api/trilhas', auth, ativo, (req, res) => {
   const mine = new Set(db.progress.filter(p => p.userId === req.user.id).map(p => p.moduleId));
-  res.json({ trilhas: TRILHAS.map(t => ({ ...t, modulos: t.modulos.map(m => ({ ...m, concluido: mine.has(m.id), video: db.videos[m.id]?.videoId || null })) })) });
+  res.json({ funcao: req.user.funcao, trilhas: trilhasDo(req.user).map(t => ({ ...t, modulos: t.modulos.map(m => ({ ...m, concluido: mine.has(m.id), video: db.videos[m.id]?.videoId || null })) })) });
 });
 
 app.post('/api/trilhas/progresso', auth, ativo, (req, res) => {
   const moduleId = str(req.body?.moduleId, 60);
-  if (!TRILHAS.some(t => t.modulos.some(m => m.id === moduleId))) return res.status(404).json({ error: 'Módulo não encontrado.' });
+  if (!trilhasDo(req.user).some(t => t.modulos.some(m => m.id === moduleId))) return res.status(404).json({ error: 'Módulo não disponível para você.' });
   const i = db.progress.findIndex(p => p.userId === req.user.id && p.moduleId === moduleId);
   if (req.body.concluido && i < 0) db.progress.push({ userId: req.user.id, moduleId, at: now() });
   if (!req.body.concluido && i >= 0) db.progress.splice(i, 1);
   save(); res.json({ ok: true });
 });
 
-app.get('/api/agenda', auth, ativo, (req, res) => {
+app.get('/api/agenda', auth, staff, (req, res) => {
   const list = db.agenda.filter(s => s.alvo === 'todos' || s.alvo === req.user.classe).sort((a, b) => (a.data + a.hora).localeCompare(b.data + b.hora));
   res.json({
     agenda: list.map(s => {
@@ -396,7 +402,7 @@ app.get('/api/agenda', auth, ativo, (req, res) => {
   });
 });
 
-app.post('/api/agenda/:id/resposta', auth, ativo, (req, res) => {
+app.post('/api/agenda/:id/resposta', auth, staff, (req, res) => {
   const s = db.agenda.find(x => x.id === req.params.id);
   if (!s) return res.status(404).json({ error: 'Treino não encontrado.' });
   const resposta = ['confirmado', 'ausente'].includes(req.body?.resposta) ? req.body.resposta : null;
@@ -407,12 +413,15 @@ app.post('/api/agenda/:id/resposta', auth, ativo, (req, res) => {
   save(); res.json({ ok: true });
 });
 
-app.get('/api/membros', auth, ativo, (req, res) => {
+app.get('/api/membros', auth, staff, (req, res) => {
   res.json({ membros: db.users.filter(u => u.status === 'ativo').map(u => ({ nickname: u.nickname, classe: u.classe, funcao: u.funcao, role: u.role })) });
 });
 
 /* ================= ADMINISTRAÇÃO ================= */
-const totalModulos = TRILHAS.reduce((n, t) => n + t.modulos.length, 0);
+const progressoDo = u => {
+  const mods = new Set(trilhasDo(u).flatMap(t => t.modulos.map(m => m.id)));
+  return mods.size ? Math.round(100 * db.progress.filter(p => p.userId === u.id && mods.has(p.moduleId)).length / mods.size) : 0;
+};
 
 app.get('/api/admin/resumo', auth, staff, (req, res) => {
   const ativos = db.users.filter(u => u.status === 'ativo');
@@ -426,7 +435,7 @@ app.get('/api/admin/resumo', auth, staff, (req, res) => {
 
 app.get('/api/admin/usuarios', auth, staff, (req, res) => {
   res.json({
-    usuarios: db.users.map(u => ({ ...pub(u), progresso: Math.round(100 * db.progress.filter(p => p.userId === u.id).length / totalModulos), lastLoginAt: u.lastLoginAt || null })),
+    usuarios: db.users.map(u => ({ ...pub(u), progresso: progressoDo(u), lastLoginAt: u.lastLoginAt || null })),
     funcoes: FUNCOES, roles: ROLES, status: STATUS
   });
 });
@@ -452,6 +461,19 @@ app.patch('/api/admin/usuarios/:id', auth, staff, (req, res) => {
   }
   if (b.classe !== undefined && CLASSES.includes(b.classe)) u.classe = b.classe;
   if (b.funcao !== undefined && FUNCOES.includes(b.funcao)) u.funcao = b.funcao;
+  if (b.nickname !== undefined) {
+    const n = str(b.nickname, 24);
+    if (n.length < 2) return res.status(400).json({ error: 'Nickname muito curto.' });
+    if (db.users.some(x => x.id !== u.id && x.nickname.toLowerCase() === n.toLowerCase())) return res.status(409).json({ error: 'Nickname já em uso.' });
+    u.nickname = n;
+  }
+  if (b.novaSenha !== undefined) {
+    if (typeof b.novaSenha !== 'string' || b.novaSenha.length < 8 || b.novaSenha.length > 72) return res.status(400).json({ error: 'A nova senha deve ter entre 8 e 72 caracteres.' });
+    u.passwordHash = bcrypt.hashSync(b.novaSenha, 12);
+    u.sessionVersion = (u.sessionVersion || 0) + 1;
+    audit(req.user.id, 'admin_reset_password', u.id); save();
+    return res.json({ user: pub(u) });
+  }
   audit(req.user.id, 'admin_update_user', u.id, b); save();
   res.json({ user: pub(u) });
 });
@@ -523,6 +545,82 @@ app.put('/api/admin/videos/:moduleId', auth, staff, (req, res) => {
   db.videos[mid] = { videoId: vid, at: now(), by: req.user.id };
   audit(req.user.id, 'video_set', mid); save();
   res.json({ video: vid });
+});
+
+/* ---------- Galeria de membros ----------
+   Fotos: Supabase Storage (bucket público "galeria") quando configurado; senão, pasta public/uploads/galeria. */
+const GAL_BUCKET = 'galeria';
+let bucketOk = false;
+async function guardarFoto(dataUrl) {
+  const m = String(dataUrl || '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if (!m) throw Object.assign(new Error('Foto inválida. Envie JPG, PNG ou WEBP.'), { status: 400 });
+  const buf = Buffer.from(m[2], 'base64');
+  if (buf.length > 3 * 1024 * 1024) throw Object.assign(new Error('Foto muito grande (máximo 3 MB).'), { status: 400 });
+  const ext = m[1] === 'jpeg' ? 'jpg' : m[1], nome = `${id()}.${ext}`;
+  if (USE_SB) {
+    const h = { apikey: SB_KEY, ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}) };
+    if (!bucketOk) {
+      await fetch(`${SB_URL}/storage/v1/bucket`, { method: 'POST', headers: { ...h, 'Content-Type': 'application/json' }, body: JSON.stringify({ id: GAL_BUCKET, name: GAL_BUCKET, public: true, file_size_limit: 3145728 }) }).catch(() => {});
+      bucketOk = true;
+    }
+    const r = await fetch(`${SB_URL}/storage/v1/object/${GAL_BUCKET}/${nome}`, { method: 'POST', headers: { ...h, 'Content-Type': 'image/' + m[1], 'x-upsert': 'true', 'cache-control': '31536000' }, body: buf });
+    if (!r.ok) { console.error('Upload Supabase:', r.status, await r.text()); throw Object.assign(new Error('Não foi possível salvar a foto no armazenamento.'), { status: 502 }); }
+    return { url: `${SB_URL}/storage/v1/object/public/${GAL_BUCKET}/${nome}`, arquivo: nome };
+  }
+  if (ON_VERCEL) throw Object.assign(new Error('Para salvar fotos na Vercel, configure o Supabase.'), { status: 400 });
+  const dir = path.join(__dirname, 'public', 'uploads', 'galeria');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.writeFileSync(path.join(dir, nome), buf);
+  return { url: `/uploads/galeria/${nome}`, arquivo: nome };
+}
+async function apagarFoto(arquivo) {
+  if (!arquivo) return;
+  try {
+    if (USE_SB) await fetch(`${SB_URL}/storage/v1/object/${GAL_BUCKET}/${arquivo}`, { method: 'DELETE', headers: { apikey: SB_KEY, ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}) } });
+    else if (!ON_VERCEL) fs.unlinkSync(path.join(__dirname, 'public', 'uploads', 'galeria', arquivo));
+  } catch { /* ignora */ }
+}
+const galPub = g => ({ id: g.id, nick: g.nick, classe: g.classe, funcao: g.funcao, legenda: g.legenda, foto: g.foto, ordem: g.ordem });
+const galSort = (a, b) => (a.ordem ?? 999) - (b.ordem ?? 999) || a.nick.localeCompare(b.nick);
+app.get('/api/public/galeria', (req, res) => res.json({ galeria: db.galeria.filter(g => g.visivel !== false).sort(galSort).map(galPub) }));
+app.get('/api/admin/galeria', auth, staff, (req, res) => res.json({ galeria: [...db.galeria].sort(galSort), funcoes: FUNCOES }));
+function galCampos(g, b) {
+  if (b.nick !== undefined) { const n = str(b.nick, 30); if (n.length < 2) throw Object.assign(new Error('Informe o nickname.'), { status: 400 }); g.nick = n; }
+  if (b.classe !== undefined) { if (!CLASSES.includes(b.classe)) throw Object.assign(new Error('Escolha DOG ou CAT.'), { status: 400 }); g.classe = b.classe; }
+  if (b.funcao !== undefined) g.funcao = FUNCOES.includes(b.funcao) ? b.funcao : '';
+  if (b.legenda !== undefined) g.legenda = str(b.legenda, 140);
+  if (b.ordem !== undefined) g.ordem = Math.max(0, Math.min(9999, parseInt(b.ordem, 10) || 0));
+  if (b.visivel !== undefined) g.visivel = !!b.visivel;
+  if (b.userId !== undefined) g.userId = db.users.some(u => u.id === b.userId) ? b.userId : null;
+}
+app.post('/api/admin/galeria', auth, staff, async (req, res) => {
+  try {
+    const b = req.body || {};
+    const g = { id: id(), nick: '', classe: '', funcao: '', legenda: '', ordem: db.galeria.length + 1, visivel: true, userId: null, foto: null, arquivo: null, createdAt: now() };
+    galCampos(g, { classe: 'DOG', ...b });
+    if (!g.nick) throw Object.assign(new Error('Informe o nickname.'), { status: 400 });
+    if (!b.foto) throw Object.assign(new Error('Escolha uma foto.'), { status: 400 });
+    const f = await guardarFoto(b.foto); g.foto = f.url; g.arquivo = f.arquivo;
+    db.galeria.push(g); audit(req.user.id, 'galeria_add', g.nick); save();
+    res.status(201).json({ item: g });
+  } catch (e) { res.status(e.status || 500).json({ error: e.message || 'Erro ao salvar.' }); }
+});
+app.patch('/api/admin/galeria/:id', auth, staff, async (req, res) => {
+  try {
+    const g = db.galeria.find(x => x.id === req.params.id);
+    if (!g) return res.status(404).json({ error: 'Foto não encontrada.' });
+    galCampos(g, req.body || {});
+    if (req.body?.foto) { const antigo = g.arquivo; const f = await guardarFoto(req.body.foto); g.foto = f.url; g.arquivo = f.arquivo; apagarFoto(antigo); }
+    audit(req.user.id, 'galeria_edit', g.nick); save();
+    res.json({ item: g });
+  } catch (e) { res.status(e.status || 500).json({ error: e.message || 'Erro ao salvar.' }); }
+});
+app.delete('/api/admin/galeria/:id', auth, staff, (req, res) => {
+  const i = db.galeria.findIndex(x => x.id === req.params.id);
+  if (i < 0) return res.status(404).json({ error: 'Foto não encontrada.' });
+  const [g] = db.galeria.splice(i, 1); apagarFoto(g.arquivo);
+  audit(req.user.id, 'galeria_delete', g.nick); save();
+  res.json({ ok: true });
 });
 
 /* ---------- Pontos de Honra (admin) ---------- */

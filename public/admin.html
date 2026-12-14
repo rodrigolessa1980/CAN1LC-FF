@@ -103,6 +103,13 @@
       <div class="box"><h3>Semanas publicadas</h3><div id="hWeeks"></div></div>
     </section>
 
+    <section class="view" id="v-galeria">
+      <div class="topbar"><div><span class="kicker">Site</span><h1 class="display metal">Galeria de membros</h1></div>
+        <button class="btn sm" id="gNovo">+ Adicionar foto</button></div>
+      <p class="muted" style="margin:-14px 0 22px;font-size:14px">As fotos aparecem na seção <b style="color:#fff">Galeria</b> do site, na ordem definida aqui. Fotos ocultas não aparecem para o público.</p>
+      <div class="gadmin" id="gList"></div>
+    </section>
+
     <section class="view" id="v-videos">
       <div class="topbar"><div><span class="kicker">Training Center</span><h1 class="display metal">Vídeos das trilhas</h1></div>
         <p class="muted" style="max-width:440px;margin:0;font-size:14px">Cole o link do YouTube de cada aula. O vídeo continua hospedado no YouTube — o site só guarda o link. Vídeos <b style="color:#fff">não listados</b> funcionam e ficam fora das buscas.</p></div>
@@ -138,6 +145,29 @@
     <div class="field"><label for="n-pass">Senha provisória</label><input id="n-pass" name="password" type="text" minlength="8" required><div class="hint">Oriente o membro a trocar a senha em "Meu perfil".</div></div>
     <div class="msg" id="addMsg" role="alert"></div>
     <div style="display:flex;gap:12px"><button class="btn" type="submit">Cadastrar</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
+  </form>
+</dialog>
+
+<dialog id="gDialog">
+  <span class="kicker" id="gDlgKicker">Galeria</span>
+  <h2 class="display metal" style="font-size:1.6rem;margin:10px 0 20px" id="gDlgTitle">Adicionar foto</h2>
+  <form class="form" id="gForm">
+    <div style="display:grid;grid-template-columns:160px 1fr;gap:18px;align-items:start" class="gform-grid">
+      <div><img class="foto-prev" id="gPrev" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw="><label class="btn ghost sm block" style="margin-top:10px">Escolher foto<input type="file" id="gFile" accept="image/*" hidden></label></div>
+      <div class="form">
+        <div class="field"><label for="g-user">Vincular a um membro (opcional)</label><select id="g-user"><option value="">— nenhum —</option></select></div>
+        <div class="field"><label for="g-nick">Nickname</label><input id="g-nick" maxlength="30" required></div>
+        <div class="row">
+          <div class="field"><label for="g-classe">Classe</label><select id="g-classe"><option value="DOG">DOG</option><option value="CAT">CAT</option></select></div>
+          <div class="field"><label for="g-ordem">Ordem</label><input id="g-ordem" type="number" min="0" max="9999"></div>
+        </div>
+      </div>
+    </div>
+    <div class="field"><label for="g-funcao">Função</label><select id="g-funcao"></select></div>
+    <div class="field"><label for="g-leg">Legenda (opcional)</label><input id="g-leg" maxlength="140" placeholder="Ex.: MVP da 1ª temporada"></div>
+    <label class="check"><input type="checkbox" id="g-vis" checked> Mostrar no site</label>
+    <div class="msg" id="gMsg" role="alert"></div>
+    <div style="display:flex;gap:12px"><button class="btn" type="submit" id="gSalvar">Salvar</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
   </form>
 </dialog>
 

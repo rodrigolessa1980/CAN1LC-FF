@@ -34,6 +34,17 @@ Papéis: administrador, gestor, treinador, capitão e membro. Status: pendente, 
 Seguindo o mapeamento, o site **não publica números fictícios**: ranking, TV e loja aparecem como
 "em breve" até existirem dados reais, e o line-up público mostra só membros aprovados que autorizaram.
 
+## Tipos de usuário
+
+- **ADM**: acesso total (administração, galeria, Pontos de Honra, agenda, todas as trilhas).
+- **Membro**: Área do membro, Vídeos das trilhas (somente as da sua função), Ver o site e Sair.
+- Não existe autocadastro: as contas são criadas pelo ADM em *Administração → Membros*, que também redefine senhas.
+
+## Galeria de membros
+
+*Administração → Galeria*: adicionar foto, editar, ocultar e excluir. As fotos são reduzidas no navegador
+e guardadas no Supabase Storage (bucket público `galeria`), ou em `public/uploads/galeria` quando roda localmente.
+
 ## Vídeos de treinamento (YouTube)
 
 Os vídeos **não ficam no site nem no servidor**. Em **Administração → Vídeos das trilhas**, cole o link

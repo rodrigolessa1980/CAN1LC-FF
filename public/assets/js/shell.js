@@ -13,6 +13,7 @@ window.Shell = (() => {
     candidaturas: '<path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8"/>',
     auditoria: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/>',
     honra: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M17 5h3v2a3 3 0 01-3 3M7 5H4v2a3 3 0 003 3"/>',
+    galeria: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
     video: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
     site: '<path d="M3 12l9-9 9 9M5 10v10h14V10"/>',
     sair: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>'
@@ -25,6 +26,7 @@ window.Shell = (() => {
     const staff = ['admin', 'gestor'].includes(me.role) && me.status === 'ativo';
     if (requireStaff && !staff) { location.replace('/membros'); return null; }
 
+    if (typeof items === 'function') items = items(me, staff);
     const side = document.getElementById('side');
     const other = page === 'admin'
       ? `<a href="/membros">${icon('trilhas')}Área do membro</a>`

@@ -1,8 +1,9 @@
 // Trilhas do CAN1L Training Center (Módulo 24 do mapeamento estratégico).
 // Conteúdo interno: visível somente para membros ativos.
+// funcoes: quais funções veem a trilha ('*' = todos). Coach/Treinador e ADM veem todas.
 module.exports = [
   {
-    id: 'fundamentos', titulo: 'Fundamentos', publico: 'Todos os membros',
+    id: 'fundamentos', funcoes: ['*'], titulo: 'Fundamentos', publico: 'Todos os membros',
     resumo: 'A base de todo atleta da matilha: precisão, movimento e configuração.',
     modulos: [
       { id: 'fund-mira', titulo: 'Mira', desc: 'Controle de recoil, puxada de capa e consistência no primeiro tiro.' },
@@ -13,7 +14,7 @@ module.exports = [
     ]
   },
   {
-    id: 'rushadores', titulo: 'Rushadores', publico: 'Rushador 1, 2 e 3',
+    id: 'rushadores', funcoes: ['Rushador 1 (abertura)', 'Rushador 2 (cobertura)', 'Rushador 3 (flanco)'], titulo: 'Rushadores', publico: 'Rushador 1, 2 e 3',
     resumo: 'Entrada, troca de eliminações e avanço coordenado.',
     modulos: [
       { id: 'rush-entrada', titulo: 'Rushador 1 — Abertura', desc: 'Primeira entrada, tempo de rush e informação para o squad.' },
@@ -24,7 +25,7 @@ module.exports = [
     ]
   },
   {
-    id: 'suporte', titulo: 'Suporte', publico: 'Suportes',
+    id: 'suporte', funcoes: ['Suporte', 'Sniper'], titulo: 'Suporte', publico: 'Suportes',
     resumo: 'Proteção do squad à média e longa distância.',
     modulos: [
       { id: 'sup-dist', titulo: 'Cobertura de média e longa distância', desc: 'Posição elevada, ângulos e dano de pressão.' },
@@ -35,7 +36,7 @@ module.exports = [
     ]
   },
   {
-    id: 'igl', titulo: 'Capitão / IGL', publico: 'Capitães e candidatos a IGL',
+    id: 'igl', funcoes: ['Capitão / IGL'], titulo: 'Capitão / IGL', publico: 'Capitães e candidatos a IGL',
     resumo: 'Leitura de jogo e tomada de decisão.',
     modulos: [
       { id: 'igl-rot', titulo: 'Rotação', desc: 'Planejar caminhos e veículos para cada fase da safe.' },
@@ -46,7 +47,7 @@ module.exports = [
     ]
   },
   {
-    id: 'squad', titulo: 'Squad', publico: 'Squads e line-ups',
+    id: 'squad', funcoes: ['*'], titulo: 'Squad', publico: 'Squads e line-ups',
     resumo: 'Sincronia e treino coletivo até o nível de scrim.',
     modulos: [
       { id: 'sq-sinc', titulo: 'Sincronia', desc: 'Entrar, atirar e recuar juntos.' },
@@ -58,7 +59,7 @@ module.exports = [
     ]
   },
   {
-    id: 'conduta', titulo: 'Conduta', publico: 'Obrigatória para todos',
+    id: 'conduta', funcoes: ['*'], titulo: 'Conduta', publico: 'Obrigatória para todos',
     resumo: 'O padrão de comportamento de quem veste o escudo.',
     modulos: [
       { id: 'con-fair', titulo: 'Fair play', desc: 'Somente métodos permitidos pelo jogo. Zero tolerância a trapaça.' },

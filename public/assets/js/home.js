@@ -1,5 +1,5 @@
 (() => {
-  const { api, esc, initials, msg, reveal, ROLE_LABEL } = window.CAN1L;
+  const { api, esc, msg, reveal } = window.CAN1L;
   const FUNCOES = ['Rushador 1 (abertura)', 'Rushador 2 (cobertura)', 'Rushador 3 (flanco)', 'Suporte', 'Capitão / IGL', 'Sniper', 'Coach / Treinador', 'Ainda não definida'];
 
   // navegação
@@ -14,27 +14,45 @@
 
   // se já estiver logado, o botão leva direto ao painel
   api('GET', '/api/me').then(() => {
-    const cta = document.getElementById('navCta'); cta.href = '/membros'; cta.textContent = 'Meu painel';
+    const cta = document.getElementById('navCta'); cta.href = '/membros'; cta.textContent = 'Área do membro';
   }).catch(() => {});
 
-  // matilha (dados reais do cadastro)
+  // contagem real de DOGs e CATs
   api('GET', '/api/public/matilha').then(d => {
     document.querySelector('[data-count="dogs"]').textContent = d.dogs;
     document.querySelector('[data-count="cats"]').textContent = d.cats;
-    const r = document.getElementById('roster');
-    if (!d.membros.length) {
-      r.innerHTML = '<div class="empty" style="grid-column:1/-1"><b>Line-ups oficiais em breve</b>Os perfis aparecem aqui quando a liderança aprova o membro e ele autoriza o perfil público.</div>';
-      return;
-    }
-    r.innerHTML = d.membros.map(m => `
-      <div class="athlete">
-        <span class="avatar ${m.classe === 'CAT' ? 'cat' : 'dog'}">${initials(m.nickname)}</span>
-        <span><b>${esc(m.nickname)} <span class="badge ${esc(m.classe)}">${esc(m.classe)}</span></b>
-        <small>${esc(m.funcao)}${m.role !== 'membro' ? ' · ' + esc(ROLE_LABEL[m.role] || '') : ''}</small></span>
-      </div>`).join('');
-  }).catch(() => {
-    document.getElementById('roster').innerHTML = '<div class="empty" style="grid-column:1/-1"><b>Não foi possível carregar a matilha</b>Tente novamente em instantes.</div>';
+  }).catch(() => {});
+
+  // galeria de membros (gerenciada pela administração)
+  let galeria = [], gFiltro = '';
+  const gEm = c => `/assets/img/logo-${c === 'CAT' ? 'cats' : 'dogs'}.jpg?v=2`;
+  function renderGaleria() {
+    const el = document.getElementById('galeriaGrid');
+    const list = galeria.filter(g => !gFiltro || g.classe === gFiltro);
+    el.innerHTML = list.length ? list.map(g => `
+      <button class="gcard ${g.classe === 'CAT' ? 'cat' : 'dog'}" data-g="${esc(g.id)}" aria-label="Ver ${esc(g.nick)}">
+        <img src="${esc(g.foto)}" alt="${esc(g.nick)}" loading="lazy">
+        <img class="em" src="${gEm(g.classe)}" alt="">
+        <span class="gi"><span class="badge ${esc(g.classe)}">${esc(g.classe)}</span><b>${esc(g.nick)}</b>${g.funcao ? `<small>${esc(g.funcao)}</small>` : ''}</span>
+      </button>`).join('') : `<div class="empty" style="grid-column:1/-1"><b>${galeria.length ? 'Ninguém nesta categoria' : 'Galeria em breve'}</b>${galeria.length ? '' : 'As fotos da matilha serão publicadas pela administração.'}</div>`;
+  }
+  api('GET', '/api/public/galeria').then(d => { galeria = d.galeria; renderGaleria(); }).catch(() => { galeria = []; renderGaleria(); });
+  document.getElementById('galFiltro').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    gFiltro = b.dataset.f; document.querySelectorAll('#galFiltro button').forEach(x => x.classList.toggle('on', x === b)); renderGaleria();
   });
+  const gd = document.getElementById('galDialog');
+  document.getElementById('galeriaGrid').addEventListener('click', e => {
+    const c = e.target.closest('[data-g]'); if (!c) return;
+    const g = galeria.find(x => x.id === c.dataset.g); if (!g) return;
+    document.getElementById('galImg').src = g.foto; document.getElementById('galImg').alt = g.nick;
+    document.getElementById('galNick').textContent = `${g.classe} ${g.nick}`;
+    document.getElementById('galInfo').textContent = g.funcao || '';
+    document.getElementById('galLeg').textContent = g.legenda || '';
+    gd.showModal();
+  });
+  gd.querySelector('.gal-close').onclick = () => gd.close();
+  gd.addEventListener('click', e => { if (e.target === gd) gd.close(); });
 
   // pontos de honra
   const nf = n => Number(n).toLocaleString('pt-BR');

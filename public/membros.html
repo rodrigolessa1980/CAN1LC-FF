@@ -32,32 +32,56 @@
       </div>
     </section>
 
-    <!-- Painel -->
+    <!-- Painel / Área do membro -->
     <section class="view" id="v-painel">
       <div class="topbar">
-        <div><span class="kicker">Portal do atleta</span><h1 class="display metal" id="hello">Painel</h1></div>
-        <a href="#trilhas" class="btn sm">Continuar treinamento <span class="arrow">→</span></a>
+        <div><span class="kicker">Área do membro</span><h1 class="display metal" id="hello">Painel</h1></div>
+        <a href="#trilhas" class="btn sm">Vídeos das trilhas <span class="arrow">→</span></a>
       </div>
       <div class="stats">
-        <div class="stat"><small>Progresso geral</small><b id="sProg">0%</b><span id="sMods">0 de 0 módulos</span></div>
-        <div class="stat"><small>Trilhas concluídas</small><b id="sTrilhas">0</b><span>de 6 trilhas</span></div>
-        <div class="stat"><small>Próximos treinos</small><b id="sAgenda">0</b><span>na agenda</span></div>
         <div class="stat emblem-card"><img id="sEmblem" alt="" hidden><div><small>Classe</small><b id="sClasse">—</b><span id="sFuncao"></span></div></div>
+        <div class="stat"><small>Progresso nas trilhas</small><b id="sProg">0%</b><span id="sMods">0 de 0 módulos</span></div>
+        <div class="stat"><small>Trilhas concluídas</small><b id="sTrilhas">0</b><span id="sTrilhasDe">de 0 trilhas</span></div>
+        <div class="stat"><small>Pontos de honra</small><b id="sHonra">—</b><span id="sHonraInfo">semana atual</span></div>
       </div>
       <div class="cols">
-        <div class="box"><h3>Próximos treinos <a href="#agenda" class="tag">Ver agenda</a></h3><div id="nextEvents"></div></div>
-        <div class="box"><h3>Suas trilhas</h3><div id="miniTracks" style="display:grid;gap:16px"></div></div>
+        <div class="box"><h3>Suas trilhas <a href="#trilhas" class="tag">Assistir</a></h3><div id="miniTracks" style="display:grid;gap:16px"></div></div>
+        <div class="box" id="honraBox"><h3>Pontos de Honra <a href="/#ranking" class="tag">Ver ranking</a></h3><div id="honraMe" class="muted" style="font-size:14px">Carregando…</div></div>
       </div>
-      <div class="box" id="honraBox"><h3>Pontos de Honra <a href="/#ranking" class="tag">Ver ranking</a></h3><div id="honraMe" class="muted" style="font-size:14px">Carregando…</div></div>
-      <div class="box"><h3>Fluxo de evolução</h3>
-        <p class="muted" style="margin:0;font-size:14px">Diagnóstico → plano → treino → evidência → avaliação → feedback → reavaliação. Seus feedbacks individuais são privados e nunca aparecem no perfil público.</p>
+      <div class="box" id="agendaMini" hidden><h3>Próximos treinos <a href="#agenda" class="tag">Ver agenda</a></h3><div id="nextEvents"></div></div>
+      <div class="cols">
+        <div class="box">
+          <h3>Meus dados</h3>
+          <form class="form" id="profForm">
+            <div class="row">
+              <div class="field"><label for="p-nick">Nickname</label><input id="p-nick" name="nickname" maxlength="24"></div>
+              <div class="field"><label>Classe</label><input id="p-classe" disabled></div>
+            </div>
+            <div class="field"><label>Função</label><input id="p-funcao" disabled><div class="hint">Classe e função são definidas pela administração.</div></div>
+            <div class="row">
+              <div class="field"><label for="p-uid">UID (opcional)</label><input id="p-uid" name="uid" maxlength="20"></div>
+              <div class="field"><label for="p-disp">Dispositivo</label><input id="p-disp" name="dispositivo" maxlength="60" placeholder="Ex.: iPhone 13"></div>
+            </div>
+            <div class="msg" id="profMsg" role="alert"></div>
+            <button class="btn" type="submit">Salvar dados</button>
+          </form>
+        </div>
+        <div class="box">
+          <h3>Alterar senha</h3>
+          <form class="form" id="passForm">
+            <div class="field"><label for="pw-a">Senha atual</label><input id="pw-a" type="password" name="senhaAtual" autocomplete="current-password"></div>
+            <div class="field"><label for="pw-n">Nova senha</label><input id="pw-n" type="password" name="novaSenha" autocomplete="new-password" minlength="8"></div>
+            <div class="msg" id="passMsg" role="alert"></div>
+            <button class="btn ghost" type="submit">Atualizar senha</button>
+          </form>
+        </div>
       </div>
     </section>
 
     <!-- Trilhas -->
     <section class="view" id="v-trilhas">
-      <div class="topbar"><div><span class="kicker">Training Center</span><h1 class="display metal">Trilhas de treinamento</h1></div>
-        <p class="muted" style="max-width:420px;margin:0;font-size:14px">Marque cada módulo ao concluí-lo. A liderança acompanha seu progresso e pode solicitar reciclagem.</p></div>
+      <div class="topbar"><div><span class="kicker">Training Center</span><h1 class="display metal">Vídeos das trilhas</h1></div>
+        <p class="muted" style="max-width:420px;margin:0;font-size:14px" id="trilhasNota">Assista às aulas e marque cada módulo ao concluí-lo.</p></div>
       <div id="tracks"></div>
     </section>
 
@@ -91,40 +115,6 @@
       <div class="topbar"><div><span class="kicker">Membros ativos</span><h1 class="display metal">A matilha</h1></div>
         <div class="pill-filter" id="mFilter"><button class="on" data-f="">Todos</button><button data-f="DOG">DOGs</button><button data-f="CAT">CATs</button></div></div>
       <div class="roster" id="mList"></div>
-    </section>
-
-    <!-- Perfil -->
-    <section class="view" id="v-perfil">
-      <div class="topbar"><div><span class="kicker">Configurações</span><h1 class="display metal">Meu perfil</h1></div></div>
-      <div class="cols">
-        <div class="box">
-          <h3>Dados de atleta</h3>
-          <form class="form" id="profForm">
-            <div class="row">
-              <div class="field"><label for="p-nick">Nickname</label><input id="p-nick" name="nickname" maxlength="24"></div>
-              <div class="field"><label>Classe</label><input id="p-classe" disabled></div>
-            </div>
-            <div class="field"><label for="p-funcao">Função principal</label><select id="p-funcao" name="funcao"></select></div>
-            <div class="row">
-              <div class="field"><label for="p-uid">UID (opcional)</label><input id="p-uid" name="uid" maxlength="20"></div>
-              <div class="field"><label for="p-disp">Dispositivo</label><input id="p-disp" name="dispositivo" maxlength="60" placeholder="Ex.: iPhone 13, Redmi Note 12"></div>
-            </div>
-            <label class="check"><input type="checkbox" name="publico" id="p-pub"> Exibir meu nickname, classe e função no line-up público do site.</label>
-            <div class="msg" id="profMsg" role="alert"></div>
-            <button class="btn" type="submit">Salvar perfil</button>
-          </form>
-        </div>
-        <div class="box">
-          <h3>Alterar senha</h3>
-          <form class="form" id="passForm">
-            <div class="field"><label for="pw-a">Senha atual</label><input id="pw-a" type="password" name="senhaAtual" autocomplete="current-password"></div>
-            <div class="field"><label for="pw-n">Nova senha</label><input id="pw-n" type="password" name="novaSenha" autocomplete="new-password" minlength="8"></div>
-            <div class="msg" id="passMsg" role="alert"></div>
-            <button class="btn ghost" type="submit">Atualizar senha</button>
-          </form>
-          <p class="muted" style="font-size:12.5px;margin:16px 0 0">A classe (DOG/CAT) só pode ser alterada pela liderança.</p>
-        </div>
-      </div>
     </section>
 
   </main>

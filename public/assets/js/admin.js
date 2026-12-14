@@ -2,9 +2,9 @@
   const { api, esc, initials, toast, msg, ROLE_LABEL } = window.CAN1L;
   const items = [
     { id: 'resumo', label: 'Resumo', icon: 'painel' }, { id: 'membros', label: 'Membros' },
-    { id: 'candidaturas', label: 'Candidaturas' }, { id: 'agenda', label: 'Agenda' }, { id: 'honra', label: 'Pontos de Honra', icon: 'honra' }, { id: 'videos', label: 'Vídeos das trilhas', icon: 'video' }, { id: 'auditoria', label: 'Auditoria' }
+    { id: 'candidaturas', label: 'Candidaturas' }, { id: 'agenda', label: 'Agenda' }, { id: 'honra', label: 'Pontos de Honra', icon: 'honra' }, { id: 'galeria', label: 'Galeria', icon: 'galeria' }, { id: 'videos', label: 'Vídeos das trilhas', icon: 'video' }, { id: 'auditoria', label: 'Auditoria' }
   ];
-  const loaders = { resumo: loadResumo, membros: loadUsers, candidaturas: loadCand, agenda: loadAgenda, honra: loadHonra, videos: loadVideos, auditoria: loadAudit };
+  const loaders = { resumo: loadResumo, membros: loadUsers, candidaturas: loadCand, agenda: loadAgenda, honra: loadHonra, galeria: loadGaleria, videos: loadVideos, auditoria: loadAudit };
   const shell = await Shell.start({ page: 'admin', items, requireStaff: true, onView: v => loaders[v]?.() });
   if (!shell) return;
   const me = shell.me;
@@ -52,7 +52,7 @@
         <td><select class="mini-select" data-k="status">${opts(meta.status, u.status, s => s[0].toUpperCase() + s.slice(1))}</select>
             <div style="margin-top:6px"><span class="tag ${STATUS_TAG[u.status]}">${esc(u.status)}</span></div></td>
         <td style="min-width:110px"><div class="pct" style="font-size:11.5px;color:var(--muted);margin-bottom:6px">${u.progresso}%</div><div class="bar"><i style="width:${u.progresso}%"></i></div></td>
-        <td class="muted" style="font-size:12px">Último acesso<br>${fmt(u.lastLoginAt)}</td>
+        <td class="muted" style="font-size:12px;white-space:nowrap">Último acesso<br>${fmt(u.lastLoginAt)}<br><button class="btn sm ghost" style="margin-top:8px" data-pw="${esc(u.id)}">Redefinir senha</button></td>
       </tr>`).join('') : '<tr><td colspan="7"><div class="empty" style="border:0"><b>Nenhum membro encontrado</b></div></td></tr>';
     uBody.querySelectorAll('select').forEach(s => s.addEventListener('change', () => {
       const id = s.closest('tr').dataset.id, k = s.dataset.k;
@@ -60,6 +60,14 @@
       setUser(id, { [k]: s.value }, 'Membro atualizado.', loadUsers);
     }));
   }
+  uBody.addEventListener('click', async e => {
+    const b = e.target.closest('[data-pw]'); if (!b) return;
+    const u = users.find(x => x.id === b.dataset.pw);
+    const nova = prompt(`Nova senha para ${u.nickname} (mínimo 8 caracteres).\nPasse a senha para o membro e peça para trocá-la em "Área do membro".`);
+    if (!nova) return;
+    try { await api('PATCH', '/api/admin/usuarios/' + u.id, { novaSenha: nova }); toast('Senha redefinida. A sessão antiga do membro foi encerrada.'); }
+    catch (err) { toast(err.message); }
+  });
   uFilter.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; filtro = b.dataset.f; uFilter.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b)); renderUsers(); });
   uSearch.addEventListener('input', () => { busca = uSearch.value.trim(); renderUsers(); });
 
@@ -169,6 +177,76 @@
     } catch (err) { msg(hMsg, err.message); }
   });
 
+  /* ---------- galeria de membros ---------- */
+  let gal = [], gEdit = null, gFoto = null;
+  const gDlg = document.getElementById('gDialog');
+  gDlg.querySelector('[data-close]').onclick = () => gDlg.close();
+  async function loadGaleria() {
+    const d = await api('GET', '/api/admin/galeria'); gal = d.galeria;
+    if (!meta.funcoes.length) await fetchUsers();
+    gList.innerHTML = gal.length ? gal.map(g => `
+      <div class="gitem ${g.visivel === false ? 'off' : ''}">
+        <img src="${esc(g.foto)}" alt="${esc(g.nick)}" loading="lazy">
+        <div class="gm"><b><span class="badge ${esc(g.classe)}">${esc(g.classe)}</span> ${esc(g.nick)}</b><small>${esc(g.funcao || '—')} · ordem ${g.ordem ?? '—'}${g.visivel === false ? ' · oculta' : ''}</small>
+          <div class="ga"><button class="btn sm ghost" data-gedit="${esc(g.id)}">Editar</button><button class="btn sm ghost" data-gvis="${esc(g.id)}">${g.visivel === false ? 'Mostrar' : 'Ocultar'}</button><button class="btn sm ghost" data-gdel="${esc(g.id)}">Excluir</button></div></div>
+      </div>`).join('') : '<div class="empty" style="grid-column:1/-1"><b>Galeria vazia</b>Clique em "Adicionar foto" para publicar o primeiro membro.</div>';
+  }
+  function abrirGal(g) {
+    gEdit = g || null; gFoto = null; gMsg.className = 'msg';
+    gDlgTitle.textContent = g ? 'Editar foto' : 'Adicionar foto';
+    document.getElementById('g-user').innerHTML = '<option value="">— nenhum —</option>' + users.filter(u => u.status === 'ativo').map(u => `<option value="${esc(u.id)}">${esc(u.classe || '')} ${esc(u.nickname)}</option>`).join('');
+    document.getElementById('g-funcao').innerHTML = '<option value="">—</option>' + meta.funcoes.map(f => `<option>${esc(f)}</option>`).join('');
+    document.getElementById('g-user').value = g?.userId || '';
+    document.getElementById('g-nick').value = g?.nick || '';
+    document.getElementById('g-classe').value = g?.classe || 'DOG';
+    document.getElementById('g-funcao').value = g?.funcao || '';
+    document.getElementById('g-ordem').value = g?.ordem ?? gal.length + 1;
+    document.getElementById('g-leg').value = g?.legenda || '';
+    document.getElementById('g-vis').checked = g ? g.visivel !== false : true;
+    gPrev.src = g?.foto || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
+    gFile.value = ''; gDlg.showModal();
+  }
+  gNovo.onclick = async () => { if (!users.length) await fetchUsers(); abrirGal(null); };
+  document.getElementById('g-user').onchange = e => {
+    const u = users.find(x => x.id === e.target.value); if (!u) return;
+    document.getElementById('g-nick').value = u.nickname; document.getElementById('g-classe').value = u.classe || 'DOG';
+    if (meta.funcoes.includes(u.funcao)) document.getElementById('g-funcao').value = u.funcao;
+  };
+  // reduz a foto no navegador antes de enviar (máx. 1000 px, JPEG)
+  gFile.onchange = () => {
+    const f = gFile.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const max = 1000, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      gFoto = c.toDataURL('image/jpeg', 0.86); gPrev.src = gFoto; URL.revokeObjectURL(img.src);
+    };
+    img.onerror = () => toast('Não foi possível ler esta imagem.');
+    img.src = URL.createObjectURL(f);
+  };
+  gForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = { userId: document.getElementById('g-user').value || null, nick: document.getElementById('g-nick').value, classe: document.getElementById('g-classe').value,
+      funcao: document.getElementById('g-funcao').value, ordem: document.getElementById('g-ordem').value, legenda: document.getElementById('g-leg').value, visivel: document.getElementById('g-vis').checked };
+    if (gFoto) body.foto = gFoto;
+    if (!gEdit && !gFoto) return msg(gMsg, 'Escolha uma foto.');
+    gSalvar.disabled = true;
+    try {
+      if (gEdit) await api('PATCH', '/api/admin/galeria/' + gEdit.id, body); else await api('POST', '/api/admin/galeria', body);
+      gDlg.close(); toast('Galeria atualizada.'); loadGaleria();
+    } catch (err) { msg(gMsg, err.message); }
+    gSalvar.disabled = false;
+  });
+  gList.addEventListener('click', async e => {
+    const ed = e.target.closest('[data-gedit]'), vis = e.target.closest('[data-gvis]'), del = e.target.closest('[data-gdel]');
+    try {
+      if (ed) { if (!users.length) await fetchUsers(); abrirGal(gal.find(g => g.id === ed.dataset.gedit)); }
+      if (vis) { const g = gal.find(x => x.id === vis.dataset.gvis); await api('PATCH', '/api/admin/galeria/' + g.id, { visivel: g.visivel === false }); loadGaleria(); }
+      if (del) { const g = gal.find(x => x.id === del.dataset.gdel); if (confirm(`Excluir a foto de ${g.nick} da galeria? Essa ação não pode ser desfeita.`)) { await api('DELETE', '/api/admin/galeria/' + g.id, {}); toast('Foto excluída.'); loadGaleria(); } }
+    } catch (err) { toast(err.message); }
+  });
+
   /* ---------- quadro de honra (imagem para divulgação) ---------- */
   // posições medidas na arte original (900 x 1600)
   const ART = { rows: [553, 627, 699, 773, 847, 921, 993, 1067, 1139, 1213, 1281, 1351], h: 58,
@@ -249,7 +327,7 @@
   }
 
   /* ---------- auditoria ---------- */
-  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', honra_publish: 'Publicou Pontos de Honra', honra_delete: 'Excluiu Pontos de Honra', video_remove: 'Removeu vídeo' };
+  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', honra_publish: 'Publicou Pontos de Honra', honra_delete: 'Excluiu Pontos de Honra', galeria_add: 'Adicionou foto à galeria', galeria_edit: 'Editou foto da galeria', galeria_delete: 'Excluiu foto da galeria', admin_reset_password: 'Redefiniu senha', video_remove: 'Removeu vídeo' };
   async function loadAudit() {
     const { eventos } = await api('GET', '/api/admin/auditoria');
     logBody.innerHTML = eventos.map(e => `<tr><td class="muted">${fmt(e.at)}</td><td>${esc(e.actor)}</td><td>${esc(ACT[e.action] || e.action)}${e.detail && typeof e.detail === 'object' ? ` <small class="muted">${esc(Object.entries(e.detail).map(([k, v]) => k + ': ' + v).join(', '))}</small>` : ''}</td><td>${esc(e.target || '')}</td></tr>`).join('');
