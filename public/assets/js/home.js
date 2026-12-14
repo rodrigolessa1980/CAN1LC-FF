@@ -23,7 +23,7 @@
     document.querySelector('[data-count="cats"]').textContent = d.cats;
     for (const c of ['DOG', 'CAT'])
       document.getElementById('lista' + c).innerHTML = d.membros.filter(m => m.classe === c)
-        .map(m => `<li><span>${esc(m.nickname)}</span>${m.adm ? '<small title="Administração">ADM</small>' : ''}</li>`).join('');
+        .map(m => `<li${m.galeriaId ? ` class="has-foto" data-g="${esc(m.galeriaId)}" title="Ver foto"` : ''}>${m.foto ? `<i class="av" style="background-image:url('${esc(m.foto)}')"></i>` : ''}<span>${esc(m.nickname)}</span>${m.adm ? '<small title="Administração">ADM</small>' : ''}</li>`).join('');
   }).catch(() => {});
 
   // galeria de membros (gerenciada pela administração)
@@ -54,6 +54,11 @@
     document.getElementById('galLeg').textContent = g.legenda || '';
     gd.showModal();
   });
+  document.querySelectorAll('.klass-list').forEach(ul => ul.addEventListener('click', e => {
+    const li = e.target.closest('[data-g]'); if (!li) return;
+    const card = document.querySelector(`#galeriaGrid [data-g="${CSS.escape(li.dataset.g)}"]`);
+    if (card) card.click();
+  }));
   gd.querySelector('.gal-close').onclick = () => gd.close();
   gd.addEventListener('click', e => { if (e.target === gd) gd.close(); });
 

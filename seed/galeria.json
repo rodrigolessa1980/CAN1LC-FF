@@ -1,0 +1,8 @@
+{
+  "versao": "galeria-2026-12-14",
+  "itens": [
+    { "nick": "Sol", "classe": "CAT", "legenda": "Competidora fixa", "foto": "/assets/galeria/sol.jpg" },
+    { "nick": "PÃO", "classe": "DOG", "legenda": "Competidor fixo", "foto": "/assets/galeria/pao.jpg" },
+    { "nick": "BYGOD", "classe": "DOG", "legenda": "Competidor fixo", "foto": "/assets/galeria/bygod.jpg" }
+  ]
+}
