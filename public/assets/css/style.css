@@ -549,3 +549,5 @@ dialog::backdrop { background: rgba(0,0,0,.75); backdrop-filter: blur(4px); }
 .gadmin .ga { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
 .foto-prev { width: 100%; max-width: 220px; aspect-ratio: 4/5; object-fit: cover; border: 1px solid var(--line-2); border-radius: 4px; display: block; background: var(--coal); }
 @media (max-width: 560px) { .gform-grid { grid-template-columns: 1fr !important; } }
+.email-notice { margin-bottom: 26px; align-items: center; }
+.email-notice p { font-size: 13.5px; }

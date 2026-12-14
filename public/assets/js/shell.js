@@ -58,6 +58,24 @@ window.Shell = (() => {
       window.scrollTo(0, 0);
       onView && onView(ok);
     }
+    // aviso para confirmar o e-mail (não bloqueia o acesso)
+    if (me.email && !me.emailConfirmado) {
+      const main = document.querySelector('.main');
+      const bar = document.createElement('div');
+      bar.className = 'notice email-notice';
+      bar.innerHTML = `<div style="flex:1"><b>Confirme seu e-mail</b><p>${me.envioEmail
+        ? `Enviamos um link de confirmação para <strong>${esc(me.email)}</strong>. Sem e-mail confirmado não é possível recuperar a senha.`
+        : `Seu e-mail <strong>${esc(me.email)}</strong> ainda não foi confirmado. O envio de confirmação será liberado em breve pela administração.`}</p></div>
+        ${me.envioEmail ? '<button class="btn sm ghost" id="reenviar">Reenviar link</button>' : ''}`;
+      main.prepend(bar);
+      const rb = bar.querySelector('#reenviar');
+      if (rb) rb.onclick = async () => {
+        rb.disabled = true;
+        try { const r = await api('POST', '/api/me/reenviar-confirmacao', {}); window.CAN1L.toast(r.jaConfirmado ? 'Seu e-mail já está confirmado.' : 'Link enviado! Confira sua caixa de entrada e o spam.'); }
+        catch (e) { window.CAN1L.toast(e.message); }
+        setTimeout(() => { rb.disabled = false; }, 30000);
+      };
+    }
     addEventListener('hashchange', route);
     return { me, staff, route, icon };
   }

@@ -45,7 +45,7 @@
     uBody.innerHTML = list.length ? list.map(u => `
       <tr data-id="${esc(u.id)}">
         <td><div style="display:flex;gap:12px;align-items:center"><span class="avatar ${u.classe === 'CAT' ? 'cat' : 'dog'}" style="width:38px;height:38px;font-size:13px">${initials(u.nickname)}</span>
-          <span><b style="color:#fff">${esc(u.nickname)}</b>${u.id === me.id ? ' <span class="tag">você</span>' : ''}<br><small class="muted">${u.email ? esc(u.email) : 'sem e-mail'}</small>${u.primeiroAcesso ? '<br><span class="tag warn" style="margin-top:6px">1º acesso pendente</span>' : ''}</span></div></td>
+          <span><b style="color:#fff">${esc(u.nickname)}</b>${u.id === me.id ? ' <span class="tag">você</span>' : ''}<br><small class="muted">${u.email ? esc(u.email) + (u.emailConfirmado ? ' ✓' : ' · não confirmado') : 'sem e-mail'}</small>${u.primeiroAcesso ? '<br><span class="tag warn" style="margin-top:6px">1º acesso pendente</span>' : ''}</span></div></td>
         <td><select class="mini-select" data-k="classe">${opts(['DOG', 'CAT'], u.classe)}</select></td>
         <td><select class="mini-select" data-k="funcao">${opts(meta.funcoes, u.funcao)}</select></td>
         <td><select class="mini-select" data-k="role">${opts(meta.roles, u.role, r => ROLE_LABEL[r])}</select></td>
@@ -327,7 +327,7 @@
   }
 
   /* ---------- auditoria ---------- */
-  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', honra_publish: 'Publicou Pontos de Honra', honra_delete: 'Excluiu Pontos de Honra', galeria_add: 'Adicionou foto à galeria', galeria_edit: 'Editou foto da galeria', galeria_delete: 'Excluiu foto da galeria', admin_reset_password: 'Redefiniu senha', primeiro_acesso: 'Concluiu o primeiro acesso', seed_membros: 'Contas da guilda criadas', video_remove: 'Removeu vídeo' };
+  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', honra_publish: 'Publicou Pontos de Honra', honra_delete: 'Excluiu Pontos de Honra', galeria_add: 'Adicionou foto à galeria', galeria_edit: 'Editou foto da galeria', galeria_delete: 'Excluiu foto da galeria', admin_reset_password: 'Redefiniu senha', primeiro_acesso: 'Concluiu o primeiro acesso', email_confirmado: 'Confirmou o e-mail', reset_solicitado: 'Pediu recuperação de senha', senha_redefinida: 'Redefiniu a senha por e-mail', seed_membros: 'Contas da guilda criadas', video_remove: 'Removeu vídeo' };
   async function loadAudit() {
     const { eventos } = await api('GET', '/api/admin/auditoria');
     logBody.innerHTML = eventos.map(e => `<tr><td class="muted">${fmt(e.at)}</td><td>${esc(e.actor)}</td><td>${esc(ACT[e.action] || e.action)}${e.detail && typeof e.detail === 'object' ? ` <small class="muted">${esc(Object.entries(e.detail).map(([k, v]) => k + ': ' + v).join(', '))}</small>` : ''}</td><td>${esc(e.target || '')}</td></tr>`).join('');

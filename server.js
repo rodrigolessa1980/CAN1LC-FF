@@ -145,6 +145,48 @@ function applySeeds() {
 }
 if (!USE_REMOTE && applySeeds()) save();
 
+/* ---------- envio de e-mails (Brevo ou Resend) ----------
+   BREVO_API_KEY ou RESEND_API_KEY + MAIL_FROM (remetente) e MAIL_FROM_NAME (opcional). */
+const MAIL_FROM = (process.env.MAIL_FROM || '').trim();
+const MAIL_FROM_NAME = process.env.MAIL_FROM_NAME || 'CAN1L eSports';
+const BREVO_KEY = (process.env.BREVO_API_KEY || '').trim(), RESEND_KEY = (process.env.RESEND_API_KEY || '').trim();
+const MAIL_ON = !!(MAIL_FROM && (BREVO_KEY || RESEND_KEY));
+const SITE_URL = (process.env.SITE_URL || (ON_VERCEL ? 'https://' + (process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || 'can1l.vercel.app') : `http://localhost:${PORT}`)).replace(/\/+$/, '');
+async function enviarEmail(to, assunto, html) {
+  if (!MAIL_ON) return false;
+  try {
+    const r = BREVO_KEY
+      ? await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': BREVO_KEY, 'Content-Type': 'application/json', accept: 'application/json' },
+          body: JSON.stringify({ sender: { email: MAIL_FROM, name: MAIL_FROM_NAME }, to: [{ email: to }], subject: assunto, htmlContent: html }) })
+      : await fetch('https://api.resend.com/emails', { method: 'POST', headers: { Authorization: `Bearer ${RESEND_KEY}`, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ from: `${MAIL_FROM_NAME} <${MAIL_FROM}>`, to: [to], subject: assunto, html }) });
+    if (!r.ok) console.error('Falha no envio de e-mail:', r.status, (await r.text()).slice(0, 300));
+    return r.ok;
+  } catch (e) { console.error('Falha no envio de e-mail:', e.message); return false; }
+}
+const escHtml = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const modeloEmail = (titulo, texto, botao, link) => `<!doctype html><html><body style="margin:0;background:#050506;font-family:Arial,Helvetica,sans-serif;color:#ecebef">
+<table width="100%" cellpadding="0" cellspacing="0" style="background:#050506;padding:32px 12px"><tr><td align="center">
+<table width="520" cellpadding="0" cellspacing="0" style="max-width:520px;background:#101013;border:1px solid #2a1a45;border-radius:8px;overflow:hidden">
+<tr><td style="padding:28px 32px 8px;text-align:center"><img src="${SITE_URL}/assets/img/logo-can1l.jpg" width="120" height="120" alt="CAN1L" style="border-radius:50%"></td></tr>
+<tr><td style="padding:8px 32px 0;text-align:center"><div style="font-size:12px;letter-spacing:4px;color:#b04dff;text-transform:uppercase">CAN1L eSports</div>
+<h1 style="font-size:24px;margin:10px 0 14px;color:#ffffff">${titulo}</h1>
+<p style="font-size:15px;line-height:1.6;color:#c7c6cd;margin:0 0 24px">${texto}</p>
+<a href="${link}" style="display:inline-block;background:#8a1cff;color:#ffffff;text-decoration:none;font-weight:bold;letter-spacing:2px;font-size:13px;text-transform:uppercase;padding:14px 28px;border-radius:4px">${botao}</a>
+<p style="font-size:12px;color:#8d8c95;margin:24px 0 0;word-break:break-all">Se o botão não funcionar, copie este endereço no navegador:<br>${link}</p></td></tr>
+<tr><td style="padding:24px 32px 28px;text-align:center;font-size:12px;color:#5f5e66">Se você não pediu isto, ignore este e-mail.<br>A matilha não recua.</td></tr>
+</table></td></tr></table></body></html>`;
+const novoToken = () => crypto.randomBytes(32).toString('hex');
+const hashToken = t => crypto.createHash('sha256').update(String(t)).digest('hex');
+async function enviarConfirmacao(u) {
+  if (!u.email) return false;
+  const t = novoToken();
+  u.emailToken = { hash: hashToken(t), exp: Date.now() + 1000 * 60 * 60 * 48, email: u.email };
+  const link = `${SITE_URL}/api/auth/confirmar-email?token=${t}`;
+  return enviarEmail(u.email, 'Confirme seu e-mail · CAN1L eSports',
+    modeloEmail(`Olá, ${escHtml(u.nickname)}!`, 'Confirme o seu e-mail para poder recuperar a senha da área do membro quando precisar. O link vale por 48 horas.', 'Confirmar e-mail', link));
+}
+
 /* ---------- constantes de domínio ---------- */
 const CLASSES = ['DOG', 'CAT'];               // DOG = masculino · CAT = feminino
 const ROLES = ['admin', 'membro'];   // ADM (acesso total) e Membro
@@ -266,7 +308,7 @@ const staff = (req, res, next) => isStaff(req.user) && req.user.status === 'ativ
 const pub = u => ({
   id: u.id, email: u.email, nickname: u.nickname, classe: u.classe, funcao: u.funcao, uid: u.uid,
   dispositivo: u.dispositivo, role: u.role, status: u.status, publico: !!u.publico, createdAt: u.createdAt, approvedAt: u.approvedAt || null,
-  mustChange: !!u.mustChange, primeiroAcesso: precisaCompletar(u)
+  mustChange: !!u.mustChange, primeiroAcesso: precisaCompletar(u), emailConfirmado: !!(u.email && u.emailConfirmado), envioEmail: MAIL_ON
 });
 const str = (v, max = 120) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const emailOk = e => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
@@ -328,7 +370,7 @@ app.post('/api/auth/logout', (req, res) => { clearSession(res); res.json({ ok: t
 
 app.get('/api/me', auth, (req, res) => res.json({ user: pub(req.user), funcoes: FUNCOES }));
 
-app.post('/api/me/primeiro-acesso', auth, (req, res) => {
+app.post('/api/me/primeiro-acesso', auth, async (req, res) => {
   const u = req.user, b = req.body || {};
   const email = str(b.email, 160).toLowerCase();
   if (!emailOk(email)) return res.status(400).json({ error: 'Informe um e-mail válido. Ele será usado para recuperar sua senha.' });
@@ -341,19 +383,20 @@ app.post('/api/me/primeiro-acesso', auth, (req, res) => {
     u.mustChange = false;
     u.sessionVersion = (u.sessionVersion || 0) + 1;
   }
-  u.email = email;
+  let enviado = false;
+  if (u.email !== email || !u.emailConfirmado) { u.email = email; u.emailConfirmado = false; enviado = await enviarConfirmacao(u); }
   audit(u.id, 'primeiro_acesso', u.id); save();
   setSession(res, u);
-  res.json({ user: pub(u) });
+  res.json({ user: pub(u), emailEnviado: enviado });
 });
 
-app.patch('/api/me', auth, (req, res) => {
+app.patch('/api/me', auth, async (req, res) => {
   const u = req.user, b = req.body || {};
   if (b.email !== undefined) {
     const email = str(b.email, 160).toLowerCase();
     if (!emailOk(email)) return res.status(400).json({ error: 'O e-mail é obrigatório e precisa ser válido.' });
     if (db.users.some(x => x.id !== u.id && x.email === email)) return res.status(409).json({ error: 'Este e-mail já está em uso por outro membro.' });
-    u.email = email;
+    if (email !== u.email) { u.email = email; u.emailConfirmado = false; res.locals.enviarConfirmacao = true; }
   }
   if (b.nickname !== undefined) {
     const n = str(b.nickname, 24);
@@ -373,8 +416,60 @@ app.patch('/api/me', auth, (req, res) => {
     setSession(res, u);
     audit(u.id, 'password_change', u.id);
   }
+  let emailEnviado = false;
+  if (res.locals.enviarConfirmacao) emailEnviado = await enviarConfirmacao(u);
   audit(u.id, 'profile_update', u.id); save();
-  res.json({ user: pub(u) });
+  res.json({ user: pub(u), emailEnviado });
+});
+
+/* ---------- confirmação de e-mail e recuperação de senha ---------- */
+app.get('/api/auth/confirmar-email', async (req, res) => {
+  const h = hashToken(req.query.token || '');
+  const u = db.users.find(x => x.emailToken && x.emailToken.hash === h);
+  if (!u || u.emailToken.exp < Date.now() || u.emailToken.email !== u.email) return res.redirect('/entrar?email=invalido');
+  u.emailConfirmado = true; delete u.emailToken;
+  audit(u.id, 'email_confirmado', u.id); save(); await pendingWrite;
+  res.redirect('/entrar?email=confirmado');
+});
+app.post('/api/me/reenviar-confirmacao', auth, async (req, res) => {
+  const u = req.user;
+  if (!u.email) return res.status(400).json({ error: 'Cadastre um e-mail primeiro.' });
+  if (u.emailConfirmado) return res.json({ ok: true, jaConfirmado: true });
+  if (!MAIL_ON) return res.status(503).json({ error: 'O envio de e-mails ainda não foi configurado pela administração.' });
+  if (limited('conf:' + u.id)) return res.status(429).json({ error: 'Aguarde alguns minutos antes de pedir outro link.' });
+  hit('conf:' + u.id);
+  const ok = await enviarConfirmacao(u); save();
+  if (!ok) return res.status(502).json({ error: 'Não foi possível enviar o e-mail agora. Tente mais tarde.' });
+  res.json({ ok: true });
+});
+app.post('/api/auth/esqueci', async (req, res) => {
+  const ident = str(req.body?.login, 160);
+  if (limited('esq:' + req.ip)) return res.status(429).json({ error: 'Muitas tentativas. Aguarde 15 minutos.' });
+  hit('esq:' + req.ip);
+  if (!MAIL_ON) return res.status(503).json({ error: 'A recuperação por e-mail ainda não está disponível. Fale com um ADM da guilda.' });
+  const u = ident.includes('@') ? db.users.find(x => x.email && x.email === ident.toLowerCase()) : db.users.find(x => nickKey(x.nickname) === nickKey(ident));
+  if (u && u.email && u.emailConfirmado && u.status === 'ativo') {
+    const t = novoToken();
+    u.resetToken = { hash: hashToken(t), exp: Date.now() + 1000 * 60 * 60 };
+    save();
+    await enviarEmail(u.email, 'Redefinir senha · CAN1L eSports',
+      modeloEmail(`Olá, ${escHtml(u.nickname)}!`, 'Recebemos um pedido para redefinir a sua senha da área do membro. O link vale por 1 hora.', 'Criar nova senha', `${SITE_URL}/redefinir-senha?token=${t}`));
+    audit(u.id, 'reset_solicitado', u.id); save();
+  }
+  // resposta igual para todos (não revela quem existe)
+  res.json({ ok: true, mensagem: 'Se este nick ou e-mail tiver um e-mail confirmado, enviamos um link para redefinir a senha. Sem e-mail confirmado? Fale com um ADM.' });
+});
+app.post('/api/auth/redefinir', (req, res) => {
+  const h = hashToken(req.body?.token || '');
+  const u = db.users.find(x => x.resetToken && x.resetToken.hash === h);
+  if (!u || u.resetToken.exp < Date.now()) return res.status(400).json({ error: 'Link inválido ou expirado. Peça um novo em "Esqueci minha senha".' });
+  const nova = typeof req.body?.novaSenha === 'string' ? req.body.novaSenha : '';
+  if (nova.length < 8 || nova.length > 72) return res.status(400).json({ error: 'A nova senha deve ter entre 8 e 72 caracteres.' });
+  if (nova === '123456') return res.status(400).json({ error: 'Escolha uma senha diferente da senha padrão.' });
+  u.passwordHash = bcrypt.hashSync(nova, 12); u.mustChange = false; delete u.resetToken;
+  u.sessionVersion = (u.sessionVersion || 0) + 1;
+  audit(u.id, 'senha_redefinida', u.id); save();
+  res.json({ ok: true });
 });
 
 /* ================= PÚBLICO ================= */

@@ -85,9 +85,9 @@
   document.getElementById('profForm').addEventListener('submit', async e => {
     e.preventDefault(); const f = e.target;
     try {
-      me = (await api('PATCH', '/api/me', { nickname: f.nickname.value, email: f.email.value, uid: f.uid.value, dispositivo: f.dispositivo.value })).user;
+      const r = await api('PATCH', '/api/me', { nickname: f.nickname.value, email: f.email.value, uid: f.uid.value, dispositivo: f.dispositivo.value }); me = r.user;
       document.getElementById('hello').textContent = 'Olá, ' + me.nickname;
-      msg(document.getElementById('profMsg'), 'Dados atualizados.', 'ok');
+      msg(document.getElementById('profMsg'), r.emailEnviado ? 'Dados atualizados. Enviamos um link para confirmar o novo e-mail.' : 'Dados atualizados.', 'ok');
     } catch (err) { msg(document.getElementById('profMsg'), err.message); }
   });
   document.getElementById('passForm').addEventListener('submit', async e => {

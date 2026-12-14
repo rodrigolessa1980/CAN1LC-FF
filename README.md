@@ -40,6 +40,15 @@ Seguindo o mapeamento, o site **não publica números fictícios**: ranking, TV 
 - **Membro**: Área do membro, Vídeos das trilhas (somente as da sua função), Ver o site e Sair.
 - Não existe autocadastro: as contas são criadas pelo ADM em *Administração → Membros*, que também redefine senhas.
 
+## Primeiro acesso, e-mail e recuperação de senha
+
+- Login com **nick** (com ou sem DOG/CAT) ou e-mail. Contas novas usam a senha padrão `123456`.
+- No primeiro acesso o membro cria uma senha nova e cadastra o e-mail (obrigatório).
+- Um link de confirmação é enviado ao e-mail. Quem não confirmou vê um aviso, mas não é bloqueado.
+- "Esqueci minha senha" envia um link (válido por 1 h) somente para e-mails confirmados.
+- Envio de e-mails: configure na Vercel `BREVO_API_KEY` (ou `RESEND_API_KEY`), `MAIL_FROM` (remetente
+  verificado) e, opcionalmente, `MAIL_FROM_NAME`. Sem isso, o site funciona e os envios ficam desativados.
+
 ## Galeria de membros
 
 *Administração → Galeria*: adicionar foto, editar, ocultar e excluir. As fotos são reduzidas no navegador

@@ -28,12 +28,21 @@
       <span class="kicker">CAN1L · Membros</span>
       <h1 class="display metal" id="title">Entrar</h1>
       <p class="muted" id="subtitle" style="margin-bottom:30px">Área restrita aos membros da CAN1L.</p>
+      <div class="msg" id="topMsg" role="status" style="margin-bottom:20px"></div>
 
       <form class="form" id="loginForm" novalidate>
         <div class="field"><label for="l-email">Nick ou e-mail</label><input id="l-email" name="email" type="text" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Ex.: CARLOS ou DOG CARLOS" required></div>
         <div class="field"><label for="l-pass">Senha</label><input id="l-pass" name="password" type="password" autocomplete="current-password" required></div>
         <div class="msg" id="loginMsg" role="alert"></div>
         <button class="btn block" type="submit">Entrar <span class="arrow">→</span></button>
+        <button class="btn ghost block" type="button" id="abrirEsqueci">Esqueci minha senha</button>
+      </form>
+      <form class="form" id="esqueciForm" hidden novalidate>
+        <p class="muted" style="margin:0;font-size:14px">Informe seu nick ou e-mail. Se houver um e-mail confirmado, enviaremos um link para criar uma nova senha.</p>
+        <div class="field"><label for="e-login">Nick ou e-mail</label><input id="e-login" type="text" autocomplete="username" required></div>
+        <div class="msg" id="esqMsg" role="alert"></div>
+        <button class="btn block" type="submit">Enviar link</button>
+        <button class="btn ghost block" type="button" id="voltarLogin">Voltar ao login</button>
       </form>
 
       <p class="muted" style="font-size:13px;margin:22px 0 0">Primeiro acesso? Entre com seu nick e a senha padrão informada pela administração. Ainda não tem conta? As contas são criadas pela administração da guilda. Quer entrar para a matilha? <a href="/#recrutamento" class="red">Faça sua inscrição</a>.</p>

@@ -19,7 +19,9 @@
     btn.disabled = true;
     try {
       const r = await api('POST', '/api/me/primeiro-acesso', { email, novaSenha: pw });
-      me = r.user; location.href = destino();
+      me = r.user;
+      if (r.emailEnviado) sessionStorage.setItem('can1l-aviso', 'Enviamos um link de confirmação para o seu e-mail.');
+      location.href = destino();
     } catch (err) { msg(out, err.message); btn.disabled = false; }
   });
 })();
