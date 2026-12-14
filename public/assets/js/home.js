@@ -23,7 +23,7 @@
     document.querySelector('[data-count="cats"]').textContent = d.cats;
     for (const c of ['DOG', 'CAT'])
       document.getElementById('lista' + c).innerHTML = d.membros.filter(m => m.classe === c)
-        .map(m => `<li><span>${esc(m.nickname)}</span>${m.adm ? '<small title="Administração">ADM</small>' : ''}</li>`).join('');
+        .map(m => `<li><span class="nk">${esc(m.nickname)}</span><span class="ps">${m.posicao ? esc(m.posicao) : 'Posição a definir'}</span></li>`).join('');
   }).catch(() => {});
 
   // galeria de membros (gerenciada pela administração)
