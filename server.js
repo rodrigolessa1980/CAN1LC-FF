@@ -493,10 +493,7 @@ app.get('/api/public/matilha', (req, res) => {
     dogs: ativos.filter(u => u.classe === 'DOG').length,
     cats: ativos.filter(u => u.classe === 'CAT').length,
     // lista pública da matilha: somente nick, classe e se é ADM (ordem alfabética)
-    membros: ativos.filter(u => CLASSES.includes(u.classe)).map(u => {
-      const g = db.galeria.find(x => x.visivel !== false && (x.userId === u.id || nickKey(x.nick) === nickKey(u.nickname)));
-      return { nickname: u.nickname, classe: u.classe, adm: u.role === 'admin', foto: g ? g.foto : null, galeriaId: g ? g.id : null };
-    })
+    membros: ativos.filter(u => CLASSES.includes(u.classe)).map(u => ({ nickname: u.nickname, classe: u.classe, adm: u.role === 'admin' }))
       .sort((a, b) => a.nickname.localeCompare(b.nickname, 'pt-BR', { sensitivity: 'base' }))
   });
 });
