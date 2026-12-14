@@ -47,8 +47,9 @@ if (!SECRET) {
 const KV_URL = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, '');
 const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
 // Supabase: tabela public.app_state (key text primary key, data jsonb, updated_at timestamptz)
-const SB_URL = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
-const SB_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY || '';
+const SB_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/, '');
+const cleanKey = v => String(v || '').trim().replace(/^["']|["']$/g, '').replace(/^Bearer\s+/i, '').trim();
+const SB_KEY = cleanKey(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY);
 const USE_SB = !!(SB_URL && SB_KEY);
 const USE_KV = !USE_SB && !!(KV_URL && KV_TOKEN);
 const USE_REMOTE = USE_SB || USE_KV;
@@ -201,7 +202,13 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: '50kb' }));
 if (USE_REMOTE) {
   app.use('/api', async (req, res, next) => {
-    try { await loadRemote(); } catch (e) { console.error(e); return res.status(503).json({ error: 'Banco de dados indisponível. Tente novamente.' }); }
+    try { await loadRemote(); }
+    catch (e) {
+      console.error(e);
+      // páginas públicas continuam funcionando com os dados do projeto (seed); login e gravações aguardam o banco
+      if (req.method === 'GET' && req.path.startsWith('/public/')) { applySeeds(); return next(); }
+      return res.status(503).json({ error: 'Banco de dados indisponível no momento. Avise a administração.' });
+    }
     const json = res.json.bind(res);
     res.json = body => { pendingWrite.finally(() => json(body)); return res; };
     next();
