@@ -46,9 +46,11 @@ em buscas nem no seu canal.
 
 Configure em *Settings → Environment Variables*: `ADMIN_EMAIL`, `ADMIN_PASSWORD`,
 `SESSION_SECRET` (texto longo aleatório) e `COOKIE_SECURE=true`.
-Na Vercel os dados ficam em `/tmp` e **são apagados periodicamente** (cadastros, agenda, progresso).
-Serve para apresentar o site; para uso real, migre os dados para um banco (ex.: Supabase) ou use um
-servidor com disco permanente (Railway, Render, VPS).
+Sem banco, na Vercel os dados ficam em `/tmp` e **são apagados periodicamente**.
+Para dados permanentes: Vercel → *Storage* → *Create* → **Upstash for Redis** (plano grátis) →
+conecte ao projeto. A Vercel cria `KV_REST_API_URL` e `KV_REST_API_TOKEN` e o site passa a gravar tudo
+no banco automaticamente (cadastros, agenda, Pontos de Honra). Faça *Redeploy* depois de conectar.
+As semanas em `seed/honra.json` são sempre carregadas.
 
 ## Estrutura
 

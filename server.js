@@ -27,51 +27,82 @@ const DB_FILE = path.join(DATA_DIR, 'db.json');
 const SECRET_FILE = path.join(DATA_DIR, 'secret.key');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-/* ---------- segredo da sessão ---------- */
+/* ---------- administrador inicial (configuração) ---------- */
+const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
+
+/* ---------- segredo da sessão ----------
+   Precisa ser igual em todas as instâncias do servidor (na Vercel rodam várias). */
 let SECRET = process.env.SESSION_SECRET;
+if (!SECRET && ON_VERCEL && ADMIN_EMAIL && ADMIN_PASSWORD)
+  SECRET = crypto.createHash('sha256').update('can1l-sessao:' + ADMIN_EMAIL + ':' + ADMIN_PASSWORD).digest('hex');
 if (!SECRET) {
   if (!fs.existsSync(SECRET_FILE)) fs.writeFileSync(SECRET_FILE, crypto.randomBytes(48).toString('hex'));
   SECRET = fs.readFileSync(SECRET_FILE, 'utf8').trim();
 }
 
-/* ---------- banco em arquivo JSON ---------- */
+/* ---------- armazenamento ----------
+   Padrão: arquivo data/db.json. Se houver um banco Redis (Upstash, criado pela Vercel → Storage),
+   os dados ficam nele e são permanentes, compartilhados entre todas as instâncias. */
+const KV_URL = (process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL || '').replace(/\/$/, '');
+const KV_TOKEN = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN || '';
+const USE_KV = !!(KV_URL && KV_TOKEN);
+const KV_KEY = process.env.KV_KEY || 'can1l:db';
 const EMPTY = { users: [], applications: [], agenda: [], attendance: [], progress: [], audit: [], videos: {}, honra: [] };
 let db;
 try { db = { ...EMPTY, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch { db = structuredClone(EMPTY); }
+let pendingWrite = Promise.resolve();
 function save() {
+  const json = JSON.stringify(db);
+  if (USE_KV) {
+    pendingWrite = fetch(`${KV_URL}/set/${encodeURIComponent(KV_KEY)}`, { method: 'POST', headers: { Authorization: `Bearer ${KV_TOKEN}` }, body: json })
+      .then(r => { if (!r.ok) console.error('Falha ao gravar no banco:', r.status); })
+      .catch(e => console.error('Falha ao gravar no banco:', e.message));
+    return;
+  }
   const tmp = DB_FILE + '.tmp';
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
   fs.renameSync(tmp, DB_FILE);
+}
+async function loadFromKV() {
+  const r = await fetch(`${KV_URL}/get/${encodeURIComponent(KV_KEY)}`, { headers: { Authorization: `Bearer ${KV_TOKEN}` } });
+  if (!r.ok) throw new Error('banco respondeu ' + r.status);
+  const { result } = await r.json();
+  db = { ...EMPTY, ...(result ? JSON.parse(result) : {}) };
+  if (applySeeds()) save();
 }
 const id = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
 function audit(actor, action, target, detail) {
   db.audit.push({ id: id(), at: now(), actor: actor || null, action, target: target || null, detail: detail || null });
-  if (db.audit.length > 5000) db.audit = db.audit.slice(-5000);
+  if (db.audit.length > 3000) db.audit = db.audit.slice(-3000);
 }
 
-/* ---------- rankings fixos no projeto (seed/honra.json) ----------
-   Garante que as semanas publicadas apareçam mesmo onde os dados são temporários (Vercel). */
-try {
-  const seed = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed', 'honra.json'), 'utf8'));
-  let added = 0;
-  for (const w of seed) if (w && w.semana && !db.honra.some(x => x.semana === w.semana)) { db.honra.push(w); added++; }
-  if (added) save();
-} catch { /* sem seed */ }
-
-/* ---------- administrador inicial ---------- */
-const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
-if (ADMIN_EMAIL && ADMIN_PASSWORD && !db.users.some(u => u.email === ADMIN_EMAIL)) {
-  db.users.push({
-    id: id(), email: ADMIN_EMAIL, nickname: 'Lessa', passwordHash: bcrypt.hashSync(ADMIN_PASSWORD, 12),
-    classe: 'DOG', funcao: 'Capitão / IGL', uid: '', dispositivo: '', role: 'admin', status: 'ativo',
-    publico: false, createdAt: now(), approvedAt: now()
-  });
-  audit(null, 'seed_admin', ADMIN_EMAIL);
-  save();
-  console.log('Administrador criado:', ADMIN_EMAIL);
+/* ---------- dados iniciais ----------
+   seed/honra.json: semanas de Pontos de Honra gravadas no projeto.
+   Administrador: criado a partir de ADMIN_EMAIL/ADMIN_PASSWORD, com código fixo (igual em todas as instâncias). */
+let SEED_HONRA = [];
+try { SEED_HONRA = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed', 'honra.json'), 'utf8')); } catch { /* sem seed */ }
+let ADMIN_HASH = null;
+function applySeeds() {
+  let changed = false;
+  for (const w of SEED_HONRA) if (w && w.semana && !db.honra.some(x => x.semana === w.semana)) { db.honra.push(w); changed = true; }
+  if (ADMIN_EMAIL && ADMIN_PASSWORD && !db.users.some(u => u.email === ADMIN_EMAIL)) {
+    ADMIN_HASH = ADMIN_HASH || bcrypt.hashSync(ADMIN_PASSWORD, 12);
+    const h = crypto.createHash('sha256').update('can1l-admin:' + ADMIN_EMAIL).digest('hex');
+    db.users.push({
+      id: `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`,
+      email: ADMIN_EMAIL, nickname: 'Lessa', passwordHash: ADMIN_HASH,
+      classe: 'DOG', funcao: 'Capitão / IGL', uid: '', dispositivo: '', role: 'admin', status: 'ativo',
+      publico: false, createdAt: now(), approvedAt: now()
+    });
+    audit(null, 'seed_admin', ADMIN_EMAIL);
+    console.log('Administrador criado:', ADMIN_EMAIL);
+    changed = true;
+  }
+  return changed;
 }
+if (!USE_KV && applySeeds()) save();
 
 /* ---------- constantes de domínio ---------- */
 const CLASSES = ['DOG', 'CAT'];               // DOG = masculino · CAT = feminino
@@ -150,6 +181,14 @@ app.use((req, res, next) => {
   next();
 });
 app.use(express.json({ limit: '50kb' }));
+if (USE_KV) {
+  app.use('/api', async (req, res, next) => {
+    try { await loadFromKV(); } catch (e) { console.error(e); return res.status(503).json({ error: 'Banco de dados indisponível. Tente novamente.' }); }
+    const json = res.json.bind(res);
+    res.json = body => { pendingWrite.finally(() => json(body)); return res; };
+    next();
+  });
+}
 
 // Rotas que alteram dados exigem JSON (protege contra envio de formulário de outro site)
 app.use('/api', (req, res, next) => {
