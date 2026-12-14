@@ -81,6 +81,28 @@
       </div>
     </section>
 
+    <section class="view" id="v-honra">
+      <div class="topbar"><div><span class="kicker">Ranking semanal</span><h1 class="display metal">Pontos de Honra</h1></div>
+        <p class="muted" style="max-width:440px;margin:0;font-size:14px">Cole a lista do jeito que vai no WhatsApp. Quem tem <b style="color:#fff">DOG</b> ou <b style="color:#fff">CAT</b> no nick entra no ranking; os demais vão para "sem TAG" automaticamente.</p></div>
+      <div class="cols">
+        <div class="box">
+          <h3>Publicar a lista da semana</h3>
+          <form class="form" id="hForm">
+            <div class="row">
+              <div class="field"><label for="h-sem">Semana</label><input id="h-sem" type="date" name="semana" required></div>
+              <div class="field"><label for="h-tit">Título</label><input id="h-tit" name="titulo" maxlength="60" value="Pontos de Honra"></div>
+            </div>
+            <div class="field"><label for="h-txt">Lista</label><textarea id="h-txt" name="texto" style="min-height:300px;font-family:ui-monospace,Consolas,monospace;font-size:13.5px" placeholder="· DOG CHEFE: 1795&#10;· CAT SOL: 14.456&#10;· T4 KIKI: 6269"></textarea>
+              <div class="hint">Pode colar tudo de uma vez, inclusive a parte "Membros não participantes…". Linhas sem pontuação são ignoradas.</div></div>
+            <div class="msg" id="hMsg" role="alert"></div>
+            <div style="display:flex;gap:12px;flex-wrap:wrap"><button class="btn ghost" type="button" id="hPrev">Pré-visualizar</button><button class="btn" type="submit">Publicar ranking</button></div>
+          </form>
+        </div>
+        <div class="box"><h3>Prévia <span class="tag" id="hCount">—</span></h3><div class="honra-prev" id="hPrevBox"><div class="empty"><b>Cole a lista e clique em Pré-visualizar</b>Você confere quem entrou no ranking antes de publicar.</div></div></div>
+      </div>
+      <div class="box"><h3>Semanas publicadas</h3><div id="hWeeks"></div></div>
+    </section>
+
     <section class="view" id="v-videos">
       <div class="topbar"><div><span class="kicker">Training Center</span><h1 class="display metal">Vídeos das trilhas</h1></div>
         <p class="muted" style="max-width:440px;margin:0;font-size:14px">Cole o link do YouTube de cada aula. O vídeo continua hospedado no YouTube — o site só guarda o link. Vídeos <b style="color:#fff">não listados</b> funcionam e ficam fora das buscas.</p></div>

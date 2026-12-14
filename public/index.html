@@ -152,26 +152,35 @@
     </div>
   </section>
 
-  <!-- RANKING -->
+  <!-- RANKING / PONTOS DE HONRA -->
   <section class="section" id="ranking">
     <span class="num-bg" aria-hidden="true">03</span>
     <div class="wrap">
       <div class="sec-head reveal">
-        <div><span class="kicker">Ranking & Hall da Fama</span><h2 class="display">Só entra<br><span class="metal">o que foi provado.</span></h2></div>
-        <p class="lead">Classificações por temporada com critérios de desempate publicados. Dados verificados são separados de dados declarados.</p>
+        <div><span class="kicker">Ranking semanal</span><h2 class="display">Pontos<br><span class="metal">de honra.</span></h2></div>
+        <p class="lead">Toda semana a liderança divulga quem mais honrou o escudo. Só participa quem usa a TAG <b class="red">DOG</b> ou <b style="color:var(--cat)">CAT</b> no nick.</p>
       </div>
-      <div class="reveal">
-        <div class="tabs" role="tablist">
-          <button class="on" data-rank="ind" role="tab" aria-selected="true">Individual</button>
-          <button data-rank="eq" role="tab" aria-selected="false">Equipes</button>
-          <button data-rank="hall" role="tab" aria-selected="false">Hall da Fama</button>
+      <div class="honor reveal">
+        <div class="honor-board">
+          <div class="honor-head">
+            <img src="/assets/img/logo-can1l.jpg" alt="">
+            <div><span class="kicker" id="honraTitulo">Classificação</span><h3 class="display metal">Classificação</h3></div>
+            <select class="mini-select" id="honraSemana" aria-label="Semana" hidden></select>
+          </div>
+          <div class="pill-filter" id="honraFiltro" style="margin:0 0 16px"><button class="on" data-f="">Todos</button><button data-f="DOG">DOGs</button><button data-f="CAT">CATs</button></div>
+          <div class="honor-cols"><span>#</span><span></span><span>Membro</span><span></span><span>Pontos</span></div>
+          <div id="honraLista"><div class="empty"><b>Carregando ranking…</b></div></div>
+          <button class="btn ghost sm block" id="honraMais" hidden style="margin-top:16px">Ver classificação completa</button>
         </div>
-        <div class="table-wrap">
-          <table class="table">
-            <thead><tr><th>#</th><th id="rankCol">Atleta</th><th>Classe</th><th>Partidas</th><th>Abates</th><th>Booyahs</th><th>Pontos</th></tr></thead>
-            <tbody><tr><td colspan="7"><div class="empty" style="border:0"><b>Temporada 1 · aguardando resultados homologados</b>O ranking é publicado somente após a validação oficial das partidas.</div></td></tr></tbody>
-          </table>
-        </div>
+        <aside class="honor-side">
+          <div class="leader dog" id="liderDog"></div>
+          <div class="leader cat" id="liderCat"></div>
+          <div class="notag" id="semTagBox" hidden>
+            <b>Não participantes por ausência de TAG</b>
+            <p>Estes membros ainda não trocaram o nick para <span class="red">DOG</span> ou <span style="color:var(--cat)">CAT</span> e por isso não participam dos eventos da guilda.</p>
+            <ul id="semTagLista"></ul>
+          </div>
+        </aside>
       </div>
     </div>
   </section>

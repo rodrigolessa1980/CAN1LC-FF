@@ -36,12 +36,66 @@
     document.getElementById('roster').innerHTML = '<div class="empty" style="grid-column:1/-1"><b>Não foi possível carregar a matilha</b>Tente novamente em instantes.</div>';
   });
 
-  // abas do ranking
-  const col = document.getElementById('rankCol');
-  document.querySelectorAll('[data-rank]').forEach(b => b.addEventListener('click', () => {
-    document.querySelectorAll('[data-rank]').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-selected', x === b); });
-    col.textContent = b.dataset.rank === 'eq' ? 'Equipe' : b.dataset.rank === 'hall' ? 'Conquista' : 'Atleta';
-  }));
+  // pontos de honra
+  const nf = n => Number(n).toLocaleString('pt-BR');
+  const emblem = c => `/assets/img/logo-${c === 'CAT' ? 'cats' : 'dogs'}.jpg`;
+  let honra = null, hFiltro = '', hTudo = false;
+  function mv(e) {
+    if (e.anterior === undefined) return '<span class="mv"></span>';
+    if (e.anterior === null) return '<span class="mv new" title="Novo no ranking">NOVO</span>';
+    const d = e.anterior - e.pos;
+    return d > 0 ? `<span class="mv up" title="Subiu ${d}">▲ ${d}</span>` : d < 0 ? `<span class="mv down" title="Caiu ${-d}">▼ ${-d}</span>` : '<span class="mv">—</span>';
+  }
+  function renderHonra() {
+    const lista = document.getElementById('honraLista'), mais = document.getElementById('honraMais');
+    if (!honra) {
+      lista.innerHTML = '<div class="empty"><b>Ranking da semana em breve</b>A liderança publica aqui a classificação de pontos de honra.</div>';
+      mais.hidden = true; return;
+    }
+    const all = honra.entradas.filter(e => !hFiltro || e.classe === hFiltro);
+    const show = hTudo ? all : all.slice(0, 12);
+    lista.innerHTML = show.map(e => `
+      <div class="hrow ${e.pos <= 3 ? 'top' : ''} ${e.pos === 1 ? 'top1' : ''}">
+        <span class="p">${e.pos}</span>
+        <img class="em" src="${emblem(e.classe)}" alt="${esc(e.classe)}" loading="lazy">
+        <span class="nm"><span class="badge ${esc(e.classe)}">${esc(e.classe)}</span><span class="n">${esc(e.nick)}</span></span>
+        ${mv(e)}
+        <span class="pt">${nf(e.pontos)}</span>
+      </div>`).join('') || '<div class="empty"><b>Ninguém nesta categoria</b></div>';
+    mais.hidden = all.length <= 12;
+    mais.textContent = hTudo ? 'Mostrar só o top 12' : `Ver classificação completa (${all.length})`;
+  }
+  function renderLideres() {
+    const box = (el, c, label) => {
+      const e = honra && honra.entradas.find(x => x.classe === c);
+      el.innerHTML = `<img src="${emblem(c)}" alt=""><div><small>${label}</small><b>${e ? esc(e.nick) : '—'}</b><span>${e ? nf(e.pontos) + ' pontos · ' + e.pos + 'º geral' : 'Aguardando ranking'}</span></div>`;
+    };
+    box(document.getElementById('liderDog'), 'DOG', 'Líder DOG da semana');
+    box(document.getElementById('liderCat'), 'CAT', 'Líder CAT da semana');
+    const st = honra ? honra.semTag : [];
+    document.getElementById('semTagBox').hidden = !st.length;
+    document.getElementById('semTagLista').innerHTML = st.map(x => `<li>${esc(x.nick)} <span>${nf(x.pontos)}</span></li>`).join('');
+  }
+  async function loadHonra(semana) {
+    try {
+      const d = await api('GET', '/api/public/honra' + (semana ? '?semana=' + encodeURIComponent(semana) : ''));
+      honra = d.atual;
+      const sel = document.getElementById('honraSemana');
+      if (d.semanas.length) {
+        sel.hidden = false;
+        sel.innerHTML = d.semanas.map(w => { const [y, m, dd] = w.semana.split('-'); return `<option value="${esc(w.semana)}" ${honra && w.semana === honra.semana ? 'selected' : ''}>Semana de ${dd}/${m}/${y}</option>`; }).join('');
+      }
+      if (honra) document.getElementById('honraTitulo').textContent = honra.titulo;
+    } catch { honra = null; }
+    renderHonra(); renderLideres();
+  }
+  document.getElementById('honraSemana').addEventListener('change', e => loadHonra(e.target.value));
+  document.getElementById('honraFiltro').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    hFiltro = b.dataset.f; document.querySelectorAll('#honraFiltro button').forEach(x => x.classList.toggle('on', x === b)); renderHonra();
+  });
+  document.getElementById('honraMais').addEventListener('click', () => { hTudo = !hTudo; renderHonra(); });
+  loadHonra();
 
   // recrutamento
   const sel = document.getElementById('r-funcao');

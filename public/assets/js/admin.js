@@ -2,9 +2,9 @@
   const { api, esc, initials, toast, msg, ROLE_LABEL } = window.CAN1L;
   const items = [
     { id: 'resumo', label: 'Resumo', icon: 'painel' }, { id: 'membros', label: 'Membros' },
-    { id: 'candidaturas', label: 'Candidaturas' }, { id: 'agenda', label: 'Agenda' }, { id: 'videos', label: 'Vídeos das trilhas', icon: 'video' }, { id: 'auditoria', label: 'Auditoria' }
+    { id: 'candidaturas', label: 'Candidaturas' }, { id: 'agenda', label: 'Agenda' }, { id: 'honra', label: 'Pontos de Honra', icon: 'honra' }, { id: 'videos', label: 'Vídeos das trilhas', icon: 'video' }, { id: 'auditoria', label: 'Auditoria' }
   ];
-  const loaders = { resumo: loadResumo, membros: loadUsers, candidaturas: loadCand, agenda: loadAgenda, videos: loadVideos, auditoria: loadAudit };
+  const loaders = { resumo: loadResumo, membros: loadUsers, candidaturas: loadCand, agenda: loadAgenda, honra: loadHonra, videos: loadVideos, auditoria: loadAudit };
   const shell = await Shell.start({ page: 'admin', items, requireStaff: true, onView: v => loaders[v]?.() });
   if (!shell) return;
   const me = shell.me;
@@ -127,6 +127,47 @@
     catch (err) { msg(aMsg, err.message); }
   });
 
+  /* ---------- pontos de honra ---------- */
+  const nf = n => Number(n).toLocaleString('pt-BR');
+  const brDate = d => d.split('-').reverse().join('/');
+  if (!hForm.semana.value) hForm.semana.value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  async function loadHonra() {
+    const { semanas } = await api('GET', '/api/admin/honra');
+    hWeeks.innerHTML = semanas.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Semana</th><th>Título</th><th>No ranking</th><th>Sem TAG</th><th>1º lugar</th><th></th></tr></thead><tbody>${semanas.map(w => `
+      <tr><td><b style="color:#fff">${brDate(w.semana)}</b></td><td>${esc(w.titulo)}</td><td>${w.total}</td><td>${w.semTag}</td>
+      <td>${w.lider ? `<span class="badge ${esc(w.lider.classe)}">${esc(w.lider.classe)}</span> ${esc(w.lider.nick)} · ${nf(w.lider.pontos)}` : '—'}</td>
+      <td style="text-align:right"><a class="btn sm ghost" href="/#ranking" target="_blank">Ver no site</a> <button class="btn sm ghost" data-hdel="${esc(w.semana)}">Excluir</button></td></tr>`).join('')}</tbody></table></div>`
+      : '<div class="empty"><b>Nenhuma semana publicada ainda</b></div>';
+    hWeeks.querySelectorAll('[data-hdel]').forEach(b => b.onclick = async () => {
+      if (!confirm(`Excluir o ranking da semana ${brDate(b.dataset.hdel)}? Essa ação não pode ser desfeita.`)) return;
+      try { await api('DELETE', '/api/admin/honra/' + b.dataset.hdel, {}); toast('Semana excluída.'); loadHonra(); } catch (e) { toast(e.message); }
+    });
+  }
+  async function previewHonra() {
+    const r = await api('POST', '/api/admin/honra/preview', { texto: hForm.texto.value });
+    hCount.textContent = `${r.entradas.length} no ranking · ${r.semTag.length} sem TAG`;
+    hPrevBox.innerHTML = (r.entradas.length ? `<table class="table"><thead><tr><th>#</th><th>Classe</th><th>Nick</th><th style="text-align:right">Pontos</th></tr></thead><tbody>${r.entradas.map(e => `<tr><td>${e.pos}</td><td><span class="badge ${esc(e.classe)}">${esc(e.classe)}</span></td><td>${esc(e.nick)}</td><td style="text-align:right">${nf(e.pontos)}</td></tr>`).join('')}</tbody></table>` : '<div class="empty"><b>Nenhum DOG ou CAT encontrado</b></div>')
+      + (r.semTag.length ? `<div class="notag" style="margin-top:16px"><b>Sem TAG (não participam)</b><ul>${r.semTag.map(x => `<li>${esc(x.nick)} <span>${nf(x.pontos)}</span></li>`).join('')}</ul></div>` : '')
+      + (r.ignoradas.length ? `<p class="muted" style="font-size:12.5px;margin-top:14px">Linhas ignoradas: ${r.ignoradas.map(esc).join(' · ')}</p>` : '');
+    return r;
+  }
+  hPrev.onclick = () => previewHonra().catch(e => toast(e.message));
+  hForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const body = { semana: hForm.semana.value, titulo: hForm.titulo.value, texto: hForm.texto.value };
+    try {
+      await previewHonra();
+      let r;
+      try { r = await api('POST', '/api/admin/honra', body); }
+      catch (err) {
+        if (err.status === 409 && confirm(`Já existe um ranking da semana ${brDate(body.semana)}. Substituir pelo novo?`)) r = await api('POST', '/api/admin/honra', { ...body, substituir: true });
+        else throw err;
+      }
+      msg(hMsg, `Ranking publicado: ${r.total} membros no ranking e ${r.semTag} sem TAG. Já está no site.`, 'ok');
+      loadHonra();
+    } catch (err) { msg(hMsg, err.message); }
+  });
+
   /* ---------- vídeos (YouTube) ---------- */
   const thumb = id => id ? `style="background-image:url(https://i.ytimg.com/vi/${encodeURIComponent(id)}/mqdefault.jpg)"` : '';
   async function loadVideos() {
@@ -148,7 +189,7 @@
   }
 
   /* ---------- auditoria ---------- */
-  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', video_remove: 'Removeu vídeo' };
+  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', honra_publish: 'Publicou Pontos de Honra', honra_delete: 'Excluiu Pontos de Honra', video_remove: 'Removeu vídeo' };
   async function loadAudit() {
     const { eventos } = await api('GET', '/api/admin/auditoria');
     logBody.innerHTML = eventos.map(e => `<tr><td class="muted">${fmt(e.at)}</td><td>${esc(e.actor)}</td><td>${esc(ACT[e.action] || e.action)}${e.detail && typeof e.detail === 'object' ? ` <small class="muted">${esc(Object.entries(e.detail).map(([k, v]) => k + ': ' + v).join(', '))}</small>` : ''}</td><td>${esc(e.target || '')}</td></tr>`).join('');

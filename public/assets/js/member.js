@@ -34,6 +34,14 @@
     document.getElementById('sClasse').textContent = me.classe || '—';
     document.getElementById('sFuncao').textContent = me.funcao || '';
     if (me.classe) { const em = document.getElementById('sEmblem'); em.src = `/assets/img/logo-${me.classe === 'CAT' ? 'cats' : 'dogs'}.jpg`; em.alt = 'Emblema ' + me.classe; em.hidden = false; }
+    api('GET', '/api/me/honra').then(({ honra: h }) => {
+      const el = document.getElementById('honraMe');
+      if (!h) { el.textContent = 'O ranking semanal ainda não foi publicado.'; return; }
+      const sem = h.semana.split('-').reverse().join('/');
+      if (h.pos) el.innerHTML = `<span style="font:700 2.2rem/1 var(--display);color:#fff">${h.pos}º</span> <span style="margin-left:10px">de ${h.total} na semana de ${sem} · <b style="color:#fff">${Number(h.pontos).toLocaleString('pt-BR')}</b> pontos</span>`;
+      else if (h.semTag) el.innerHTML = `<b style="color:var(--warn)">Você está sem TAG no nick.</b> Troque seu nick no jogo para ${esc(me.classe || 'DOG/CAT')} ${esc(me.nickname)} para participar dos eventos e do ranking.`;
+      else el.innerHTML = `Seu nick não apareceu na lista da semana de ${sem}. Confira se o seu nick no jogo é <b style="color:#fff">${esc(me.classe || 'DOG/CAT')} ${esc(me.nickname)}</b>, igual ao cadastro do site.`;
+    }).catch(() => {});
     const [{ trilhas }, { agenda }] = await Promise.all([api('GET', '/api/trilhas'), api('GET', '/api/agenda')]);
     const all = trilhas.flatMap(t => t.modulos), done = all.filter(m => m.concluido).length;
     document.getElementById('sProg').textContent = Math.round(100 * done / all.length) + '%';

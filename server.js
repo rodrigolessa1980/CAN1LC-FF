@@ -35,7 +35,7 @@ if (!SECRET) {
 }
 
 /* ---------- banco em arquivo JSON ---------- */
-const EMPTY = { users: [], applications: [], agenda: [], attendance: [], progress: [], audit: [], videos: {} };
+const EMPTY = { users: [], applications: [], agenda: [], attendance: [], progress: [], audit: [], videos: {}, honra: [] };
 let db;
 try { db = { ...EMPTY, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch { db = structuredClone(EMPTY); }
 function save() {
@@ -75,6 +75,29 @@ function youtubeId(url) {
   if (m) return m[1];
   return /^[A-Za-z0-9_-]{11}$/.test(String(url || '').trim()) ? String(url).trim() : null;
 }
+/* ---------- Pontos de Honra: interpreta a lista colada do WhatsApp ----------
+   Ex.: "· DOG CHEFE: 1795" · "• CAT SOL: 14.456" · "T4 KIKI: 6269" (sem TAG) */
+function parseHonra(text) {
+  const entradas = [], semTag = [], ignoradas = [];
+  for (const raw of String(text || '').split(/\r?\n/)) {
+    const line = raw.replace(/^[\s·•\-*–—>]+/, '').trim();
+    if (!line) continue;
+    const m = line.match(/^(.+?)\s*[:=\-–]\s*([\d][\d.,\s]*)\s*(?:pts?|pontos)?\.?$/i);
+    if (!m) { ignoradas.push(line.slice(0, 120)); continue; }
+    const pontos = parseInt(m[2].replace(/[.,\s]/g, ''), 10);
+    const nome = m[1].replace(/\s+/g, ' ').trim().slice(0, 40);
+    if (!Number.isFinite(pontos) || !nome) { ignoradas.push(line.slice(0, 120)); continue; }
+    const tag = nome.match(/^(DOG|CAT)'?S?\s+(.+)$/i);
+    if (tag) entradas.push({ nick: tag[2].trim(), classe: tag[1].toUpperCase(), pontos });
+    else semTag.push({ nick: nome, pontos });
+  }
+  entradas.sort((a, b) => b.pontos - a.pontos || a.nick.localeCompare(b.nick));
+  let pos = 0, last = null;
+  entradas.forEach((e, i) => { if (e.pontos !== last) { pos = i + 1; last = e.pontos; } e.pos = pos; });
+  semTag.sort((a, b) => b.pontos - a.pontos);
+  return { entradas, semTag, ignoradas };
+}
+const normNick = n => String(n || '').toLowerCase().replace(/^(dog|cat)'?s?\s+/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 const isStaff = u => u && ['admin', 'gestor'].includes(u.role);
 
 /* ---------- sessão ---------- */
@@ -250,7 +273,32 @@ app.post('/api/public/recrutamento', (req, res) => {
   res.status(201).json({ ok: true, protocolo: a.id.slice(0, 8).toUpperCase() });
 });
 
+/* ---------- Pontos de Honra (público) ---------- */
+app.get('/api/public/honra', (req, res) => {
+  const semanas = [...db.honra].sort((a, b) => b.semana.localeCompare(a.semana));
+  const sel = (req.query.semana && semanas.find(w => w.semana === req.query.semana)) || semanas[0] || null;
+  let anterior = null;
+  if (sel) anterior = semanas.find(w => w.semana < sel.semana) || null;
+  const prevPos = new Map((anterior?.entradas || []).map(e => [normNick(e.nick), e.pos]));
+  res.json({
+    semanas: semanas.map(w => ({ semana: w.semana, titulo: w.titulo })),
+    atual: sel && {
+      semana: sel.semana, titulo: sel.titulo, publicadoEm: sel.publicadoEm,
+      entradas: sel.entradas.map(e => ({ ...e, anterior: anterior ? (prevPos.get(normNick(e.nick)) || null) : undefined })),
+      semTag: sel.semTag
+    }
+  });
+});
+
 /* ================= ÁREA DO MEMBRO ================= */
+app.get('/api/me/honra', auth, (req, res) => {
+  const w = [...db.honra].sort((a, b) => b.semana.localeCompare(a.semana))[0];
+  if (!w) return res.json({ honra: null });
+  const e = w.entradas.find(x => normNick(x.nick) === normNick(req.user.nickname));
+  const t = w.semTag.find(x => normNick(x.nick) === normNick(req.user.nickname));
+  res.json({ honra: { semana: w.semana, titulo: w.titulo, total: w.entradas.length, pos: e?.pos || null, pontos: e?.pontos ?? t?.pontos ?? null, semTag: !!t } });
+});
+
 app.get('/api/trilhas', auth, ativo, (req, res) => {
   const mine = new Set(db.progress.filter(p => p.userId === req.user.id).map(p => p.moduleId));
   res.json({ trilhas: TRILHAS.map(t => ({ ...t, modulos: t.modulos.map(m => ({ ...m, concluido: mine.has(m.id), video: db.videos[m.id]?.videoId || null })) })) });
@@ -402,6 +450,31 @@ app.put('/api/admin/videos/:moduleId', auth, staff, (req, res) => {
   db.videos[mid] = { videoId: vid, at: now(), by: req.user.id };
   audit(req.user.id, 'video_set', mid); save();
   res.json({ video: vid });
+});
+
+/* ---------- Pontos de Honra (admin) ---------- */
+app.post('/api/admin/honra/preview', auth, staff, (req, res) => res.json(parseHonra(str(req.body?.texto, 20000))));
+app.get('/api/admin/honra', auth, staff, (req, res) => {
+  res.json({ semanas: [...db.honra].sort((a, b) => b.semana.localeCompare(a.semana)).map(w => ({ semana: w.semana, titulo: w.titulo, publicadoEm: w.publicadoEm, total: w.entradas.length, semTag: w.semTag.length, lider: w.entradas[0] || null })) });
+});
+app.post('/api/admin/honra', auth, staff, (req, res) => {
+  const semana = String(req.body?.semana || '');
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(semana)) return res.status(400).json({ error: 'Informe a data da semana.' });
+  const r = parseHonra(str(req.body?.texto, 20000));
+  if (!r.entradas.length && !r.semTag.length) return res.status(400).json({ error: 'Nenhuma linha reconhecida. Use o formato "DOG NICK: 1234".' });
+  const titulo = str(req.body?.titulo, 60) || 'Pontos de Honra';
+  const existente = db.honra.findIndex(w => w.semana === semana);
+  if (existente >= 0 && !req.body?.substituir) return res.status(409).json({ error: 'Já existe um ranking publicado para esta semana.', existe: true });
+  const w = { semana, titulo, entradas: r.entradas, semTag: r.semTag, publicadoEm: now(), by: req.user.id };
+  if (existente >= 0) db.honra[existente] = w; else db.honra.push(w);
+  audit(req.user.id, 'honra_publish', semana, { membros: r.entradas.length, semTag: r.semTag.length }); save();
+  res.status(201).json({ ok: true, total: r.entradas.length, semTag: r.semTag.length, ignoradas: r.ignoradas });
+});
+app.delete('/api/admin/honra/:semana', auth, staff, (req, res) => {
+  const i = db.honra.findIndex(w => w.semana === req.params.semana);
+  if (i < 0) return res.status(404).json({ error: 'Semana não encontrada.' });
+  db.honra.splice(i, 1); audit(req.user.id, 'honra_delete', req.params.semana); save();
+  res.json({ ok: true });
 });
 
 app.get('/api/admin/auditoria', auth, staff, (req, res) => {
