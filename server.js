@@ -50,6 +50,15 @@ function audit(actor, action, target, detail) {
   if (db.audit.length > 5000) db.audit = db.audit.slice(-5000);
 }
 
+/* ---------- rankings fixos no projeto (seed/honra.json) ----------
+   Garante que as semanas publicadas apareçam mesmo onde os dados são temporários (Vercel). */
+try {
+  const seed = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed', 'honra.json'), 'utf8'));
+  let added = 0;
+  for (const w of seed) if (w && w.semana && !db.honra.some(x => x.semana === w.semana)) { db.honra.push(w); added++; }
+  if (added) save();
+} catch { /* sem seed */ }
+
 /* ---------- administrador inicial ---------- */
 const ADMIN_EMAIL = (process.env.ADMIN_EMAIL || '').trim().toLowerCase();
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
