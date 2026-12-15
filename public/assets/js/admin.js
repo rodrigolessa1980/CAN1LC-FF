@@ -47,7 +47,7 @@
         <td><div style="display:flex;gap:12px;align-items:center"><span class="avatar ${u.classe === 'CAT' ? 'cat' : 'dog'}" style="width:38px;height:38px;font-size:13px">${initials(u.nickname)}</span>
           <span><b style="color:#fff">${esc(u.nickname)}</b>${u.id === me.id ? ' <span class="tag">você</span>' : ''}<br><small class="muted">${u.email ? esc(u.email) + (u.emailConfirmado ? ' ✓' : ' · não confirmado') : 'sem e-mail'}</small>${u.primeiroAcesso ? '<br><span class="tag warn" style="margin-top:6px">1º acesso pendente</span>' : ''}</span></div></td>
         <td><select class="mini-select" data-k="classe">${opts(['DOG', 'CAT'], u.classe)}</select></td>
-        <td><select class="mini-select" data-k="funcao">${opts(meta.funcoes, u.funcao)}</select></td>
+        <td style="max-width:260px"><span style="font-size:12.5px;color:#cfced5">${(u.funcoes || []).length ? u.funcoes.map(esc).join('<br>') : '<span class="muted">—</span>'}</span><br><button class="btn sm ghost" style="margin-top:6px" data-func="${esc(u.id)}">Editar</button></td>
         <td><select class="mini-select" data-k="role">${opts(meta.roles, u.role, r => ROLE_LABEL[r])}</select></td>
         <td><select class="mini-select" data-k="status">${opts(meta.status, u.status, s => s[0].toUpperCase() + s.slice(1))}</select>
             <div style="margin-top:6px"><span class="tag ${STATUS_TAG[u.status]}">${esc(u.status)}</span></div></td>
@@ -60,6 +60,22 @@
       setUser(id, { [k]: s.value }, 'Membro atualizado.', loadUsers);
     }));
   }
+  // editar funções (até 5)
+  const fDlg = document.getElementById('fDialog'); let fUser = null;
+  fDlg.querySelector('[data-close]').onclick = () => fDlg.close();
+  const pickHTML = (lista, marcadas) => lista.map(t => `<label><input type="checkbox" value="${esc(t)}" ${marcadas.includes(t) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('');
+  const limitar = (box, max) => box.onchange = e => { if (box.querySelectorAll('input:checked').length > max) { e.target.checked = false; toast(`No máximo ${max} funções.`); } };
+  document.getElementById('fSalvar').onclick = async () => {
+    const funcoes = [...document.querySelectorAll('#fPick input:checked')].map(i => i.value);
+    try { await api('PATCH', '/api/admin/usuarios/' + fUser.id, { funcoes }); fDlg.close(); toast('Funções atualizadas.'); loadUsers(); } catch (err) { toast(err.message); }
+  };
+  uBody.addEventListener('click', e => {
+    const b = e.target.closest('[data-func]'); if (!b) return;
+    fUser = users.find(x => x.id === b.dataset.func);
+    document.getElementById('fTitle').textContent = 'Funções de ' + fUser.nickname;
+    const box = document.getElementById('fPick'); box.innerHTML = pickHTML(meta.funcoes, fUser.funcoes || []); limitar(box, 5);
+    fDlg.showModal();
+  });
   uBody.addEventListener('click', async e => {
     const b = e.target.closest('[data-pw]'); if (!b) return;
     const u = users.find(x => x.id === b.dataset.pw);
@@ -76,14 +92,16 @@
   document.querySelectorAll('[data-open="addDialog"]').forEach(b => b.addEventListener('click', async () => {
     if (!meta.roles.length) await fetchUsers();
     addForm.role.innerHTML = opts(meta.roles.filter(r => r !== 'admin' || me.role === 'admin'), 'membro', r => ROLE_LABEL[r]);
-    addForm.funcao.innerHTML = opts(meta.funcoes, 'Ainda não definida');
+    const nf = document.getElementById('n-func'); nf.innerHTML = meta.funcoes.map(t => `<label><input type="checkbox" value="${esc(t)}"><span>${esc(t)}</span></label>`).join('');
+    nf.onchange = e => { if (nf.querySelectorAll('input:checked').length > 5) { e.target.checked = false; toast('No máximo 5 funções.'); } };
     dlg.showModal();
   }));
   dlg.querySelector('[data-close]').onclick = () => dlg.close();
   addForm.addEventListener('submit', async e => {
     e.preventDefault(); const f = new FormData(addForm);
     try {
-      await api('POST', '/api/admin/usuarios', Object.fromEntries(f));
+      const body = Object.fromEntries(f); body.funcoes = [...document.querySelectorAll('#n-func input:checked')].map(i => i.value);
+      await api('POST', '/api/admin/usuarios', body);
       addForm.reset(); dlg.close(); toast('Membro cadastrado e ativo.');
       shell.route();
     } catch (err) { msg(addMsg, err.message); }
@@ -234,7 +252,7 @@
   document.getElementById('g-user').onchange = e => {
     const u = users.find(x => x.id === e.target.value); if (!u) return;
     document.getElementById('g-nick').value = u.nickname; document.getElementById('g-classe').value = u.classe || 'DOG';
-    if (meta.funcoes.includes(u.funcao)) document.getElementById('g-funcao').value = u.funcao;
+    if (u.funcoes && u.funcoes[0]) document.getElementById('g-funcao').value = u.funcoes[0];
   };
   // reduz a foto no navegador antes de enviar (máx. 1000 px, JPEG)
   gFile.onchange = () => {

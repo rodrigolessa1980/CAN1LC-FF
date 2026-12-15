@@ -46,7 +46,7 @@
         <input class="search" id="uSearch" placeholder="Buscar nickname ou e-mail" type="search">
       </div>
       <div class="table-wrap"><table class="table">
-        <thead><tr><th>Membro</th><th>Classe</th><th>Função</th><th>Papel</th><th>Status</th><th>Trilhas</th><th></th></tr></thead>
+        <thead><tr><th>Membro</th><th>Classe</th><th>Funções</th><th>Papel</th><th>Status</th><th>Trilhas</th><th></th></tr></thead>
         <tbody id="uBody"></tbody>
       </table></div>
     </section>
@@ -159,12 +159,20 @@
       <div class="field"><label for="n-nick">Nickname</label><input id="n-nick" name="nickname" maxlength="24" required></div>
       <div class="field"><label for="n-role">Papel</label><select id="n-role" name="role"></select></div>
     </div>
-    <div class="field"><label for="n-funcao">Função</label><select id="n-funcao" name="funcao"></select></div>
+    <div class="field"><label>Funções <span class="muted" style="letter-spacing:0;text-transform:none;font-weight:500">(até 5, opcional)</span></label><div class="tag-pick" id="n-func"></div></div>
     <div class="field"><label for="n-email">E-mail (opcional)</label><input id="n-email" name="email" type="email"><div class="hint">Se deixar em branco, o membro cadastra no primeiro acesso.</div></div>
     <div class="field"><label for="n-pass">Senha provisória</label><input id="n-pass" name="password" type="text" minlength="6" value="123456" required><div class="hint">No primeiro acesso o membro entra com o nick e esta senha, e é obrigado a criar uma nova e cadastrar o e-mail.</div></div>
     <div class="msg" id="addMsg" role="alert"></div>
     <div style="display:flex;gap:12px"><button class="btn" type="submit">Cadastrar</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
   </form>
+</dialog>
+
+<dialog id="fDialog">
+  <span class="kicker">Funções</span>
+  <h2 class="display metal" style="font-size:1.6rem;margin:10px 0 18px" id="fTitle">Funções do membro</h2>
+  <div class="tag-pick" id="fPick"></div>
+  <p class="muted" style="font-size:12.5px;margin:14px 0 0">Até 5 funções. Elas liberam as trilhas de treino do membro.</p>
+  <div style="display:flex;gap:12px;margin-top:20px"><button class="btn" type="button" id="fSalvar">Salvar</button><button class="btn ghost" type="button" data-close>Cancelar</button></div>
 </dialog>
 
 <dialog id="gDialog">

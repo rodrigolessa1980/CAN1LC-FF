@@ -1,6 +1,6 @@
 // Trilhas do CAN1L Training Center (Módulo 24 do mapeamento estratégico).
 // Conteúdo interno: visível somente para membros ativos.
-// funcoes: quais funções veem a trilha ('*' = todos). Coach/Treinador e ADM veem todas.
+// funcoes: quais funções veem a trilha ('*' = todos). ADM vê todas.
 module.exports = [
   {
     id: 'fundamentos', funcoes: ['*'], titulo: 'Fundamentos', publico: 'Todos os membros',
@@ -14,7 +14,7 @@ module.exports = [
     ]
   },
   {
-    id: 'rushadores', funcoes: ['Rushador 1 (abertura)', 'Rushador 2 (cobertura)', 'Rushador 3 (flanco)'], titulo: 'Rushadores', publico: 'Rushador 1, 2 e 3',
+    id: 'rushadores', funcoes: ['Rushador 1 (Entry Fragger)', 'Rushador 2 (Second Fragger)', 'Flanqueador (Flanker)', 'Coringa (Flex)', 'Finalizador (Finisher)', 'Fullgás'], titulo: 'Rushadores', publico: 'Rushador 1, 2 e 3',
     resumo: 'Entrada, troca de eliminações e avanço coordenado.',
     modulos: [
       { id: 'rush-entrada', titulo: 'Rushador 1 — Abertura', desc: 'Primeira entrada, tempo de rush e informação para o squad.' },
@@ -25,7 +25,7 @@ module.exports = [
     ]
   },
   {
-    id: 'suporte', funcoes: ['Suporte', 'Sniper'], titulo: 'Suporte', publico: 'Suportes',
+    id: 'suporte', funcoes: ['Suporte (Support)', 'Sniper', 'Fuzileiro (Rifler)', 'Âncora (Anchor)', 'Granadeiro (Grenadier)', 'Coringa (Flex)'], titulo: 'Suporte', publico: 'Suportes',
     resumo: 'Proteção do squad à média e longa distância.',
     modulos: [
       { id: 'sup-dist', titulo: 'Cobertura de média e longa distância', desc: 'Posição elevada, ângulos e dano de pressão.' },
@@ -36,7 +36,7 @@ module.exports = [
     ]
   },
   {
-    id: 'igl', funcoes: ['Capitão / IGL'], titulo: 'Capitão / IGL', publico: 'Capitães e candidatos a IGL',
+    id: 'igl', funcoes: ['Capitão (IGL)', 'Batedor (Scout)'], titulo: 'Capitão / IGL', publico: 'Capitães e candidatos a IGL',
     resumo: 'Leitura de jogo e tomada de decisão.',
     modulos: [
       { id: 'igl-rot', titulo: 'Rotação', desc: 'Planejar caminhos e veículos para cada fase da safe.' },

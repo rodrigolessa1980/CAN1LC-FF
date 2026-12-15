@@ -97,6 +97,16 @@ function audit(actor, action, target, detail) {
   if (db.audit.length > 3000) db.audit = db.audit.slice(-3000);
 }
 
+/* ---------- funções de jogo (até 5 por membro) ---------- */
+const FUNCOES = ['Rushador 1 (Entry Fragger)', 'Rushador 2 (Second Fragger)', 'Suporte (Support)', 'Coringa (Flex)', 'Fuzileiro (Rifler)', 'Sniper',
+  'Flanqueador (Flanker)', 'Capitão (IGL)', 'Batedor (Scout)', 'Âncora (Anchor)', 'Granadeiro (Grenadier)', 'Finalizador (Finisher)', 'Fullgás'];
+const MAX_FUNCOES = 5;
+const FUNCAO_ANTIGA = { 'Rushador 1 (abertura)': 'Rushador 1 (Entry Fragger)', 'Rushador 2 (cobertura)': 'Rushador 2 (Second Fragger)', 'Rushador 3 (flanco)': 'Flanqueador (Flanker)',
+  'Suporte': 'Suporte (Support)', 'Capitão / IGL': 'Capitão (IGL)', 'Sniper': 'Sniper' };
+const limpaFuncoes = v => Array.isArray(v) ? [...new Set(v.filter(x => FUNCOES.includes(x)))].slice(0, MAX_FUNCOES) : [];
+// guarda a lista (funcoes) e um texto para exibição (funcao)
+function setFuncoes(u, lista) { u.funcoes = limpaFuncoes(lista); u.funcao = u.funcoes.length ? u.funcoes.join(' · ') : 'Ainda não definida'; }
+
 /* ---------- dados iniciais ----------
    seed/honra.json: semanas de Pontos de Honra gravadas no projeto.
    Administrador: criado a partir de ADMIN_EMAIL/ADMIN_PASSWORD, com código fixo (igual em todas as instâncias). */
@@ -114,6 +124,7 @@ function applySeeds() {
   if (!Array.isArray(db.seeds)) db.seeds = [];
   if (!Array.isArray(db.galeria)) { db.galeria = []; changed = true; }
   for (const u of db.users) if (!['admin', 'membro'].includes(u.role)) { u.role = u.role === 'gestor' ? 'admin' : 'membro'; changed = true; }
+  for (const u of db.users) if (!Array.isArray(u.funcoes)) { setFuncoes(u, FUNCAO_ANTIGA[u.funcao] ? [FUNCAO_ANTIGA[u.funcao]] : []); changed = true; }
   for (const w of SEED_HONRA) if (w && w.semana && !db.honra.some(x => x.semana === w.semana)) { db.honra.push(w); changed = true; }
   // corrige contas duplicadas com o mesmo código (mantém a primeira, que é a original)
   const vistos = new Set(), antes = db.users.length;
@@ -127,7 +138,7 @@ function applySeeds() {
     db.users.push({
       id: ADMIN_ID,
       email: ADMIN_EMAIL, nickname: 'Rless', passwordHash: ADMIN_HASH,
-      classe: 'DOG', funcao: 'Capitão / IGL', uid: '', dispositivo: '', role: 'admin', status: 'ativo',
+      classe: 'DOG', funcao: 'Capitão (IGL)', funcoes: ['Capitão (IGL)'], uid: '', dispositivo: '', role: 'admin', status: 'ativo',
       publico: false, createdAt: now(), approvedAt: now()
     });
     audit(null, 'seed_admin', ADMIN_EMAIL);
@@ -143,7 +154,7 @@ function applySeeds() {
       if (db.users.some(u => nickKey(u.nickname) === nickKey(m.nick))) continue;
       db.users.push({
         id: id(), email: m.email || '', nickname: m.nick, passwordHash: SEED_MEMBROS.senhaPadraoHash, mustChange: true,
-        classe: m.classe, funcao: 'Ainda não definida', uid: '', dispositivo: '', role: m.role, status: 'ativo',
+        classe: m.classe, funcao: 'Ainda não definida', funcoes: [], uid: '', dispositivo: '', role: m.role, status: 'ativo',
         publico: false, createdAt: now(), approvedAt: now()
       });
     }
@@ -155,7 +166,7 @@ function applySeeds() {
     for (const g of SEED_GALERIA.itens) {
       if (db.galeria.some(x => nickKey(x.nick) === nickKey(g.nick))) continue;
       const u = db.users.find(x => nickKey(x.nickname) === nickKey(g.nick));
-      db.galeria.push({ id: id(), nick: g.nick, classe: g.classe, funcao: u && u.funcao !== 'Ainda não definida' ? u.funcao : '', legenda: g.legenda || '',
+      db.galeria.push({ id: id(), nick: g.nick, classe: g.classe, funcao: u && u.funcoes && u.funcoes[0] ? u.funcoes[0] : '', legenda: g.legenda || '',
         ordem: db.galeria.length + 1, visivel: true, userId: u ? u.id : null, foto: g.foto, arquivo: null, createdAt: now() });
     }
     db.seeds.push(SEED_GALERIA.versao);
@@ -237,7 +248,6 @@ const MAX_ETIQUETAS = 4;
 const limpaEtiquetas = v => Array.isArray(v) ? [...new Set(v.filter(x => ETIQUETAS.includes(x)))].slice(0, MAX_ETIQUETAS) : [];
 const ROLES = ['admin', 'membro'];   // ADM (acesso total) e Membro
 const STATUS = ['pendente', 'ativo', 'recusado', 'desligado'];
-const FUNCOES = ['Rushador 1 (abertura)', 'Rushador 2 (cobertura)', 'Rushador 3 (flanco)', 'Suporte', 'Capitão / IGL', 'Sniper', 'Coach / Treinador', 'Ainda não definida'];
 // Vídeos de treinamento: apenas o ID do YouTube é guardado (nada de arquivo de vídeo no servidor)
 function youtubeId(url) {
   const m = String(url || '').trim().match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/|youtube-nocookie\.com\/embed\/)([A-Za-z0-9_-]{11})/);
@@ -269,7 +279,7 @@ function parseHonra(text) {
 const normNick = n => String(n || '').toLowerCase().replace(/^(dog|cat)'?s?\s+/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 const isStaff = u => u && u.role === 'admin';
 // trilhas liberadas: ADM e Coach veem todas; membro vê as comuns + as da sua função
-const trilhasDo = u => (isStaff(u) || u.funcao === 'Coach / Treinador') ? TRILHAS : TRILHAS.filter(t => t.funcoes.includes('*') || t.funcoes.includes(u.funcao));
+const trilhasDo = u => isStaff(u) ? TRILHAS : TRILHAS.filter(t => t.funcoes.includes('*') || (u.funcoes || []).some(f => t.funcoes.includes(f)));
 
 /* ---------- sessão ---------- */
 const COOKIE = 'canil_sess';
@@ -352,7 +362,7 @@ const ativo = (req, res, next) => req.user.status === 'ativo' ? next() : res.sta
 const staff = (req, res, next) => isStaff(req.user) && req.user.status === 'ativo' ? next() : res.status(403).json({ error: 'Acesso restrito à administração.' });
 
 const pub = u => ({
-  id: u.id, email: u.email, nickname: u.nickname, classe: u.classe, funcao: u.funcao, uid: u.uid,
+  id: u.id, email: u.email, nickname: u.nickname, classe: u.classe, funcao: u.funcao, funcoes: u.funcoes || [], uid: u.uid,
   dispositivo: u.dispositivo, role: u.role, status: u.status, publico: !!u.publico, createdAt: u.createdAt, approvedAt: u.approvedAt || null,
   etiquetas: u.etiquetas || [], mustChange: !!u.mustChange, primeiroAcesso: precisaCompletar(u), emailConfirmado: !!(u.email && u.emailConfirmado), envioEmail: MAIL_ON
 });
@@ -416,7 +426,7 @@ app.post('/api/auth/logout', (req, res) => { clearSession(res); res.json({ ok: t
 
 // dados privados do perfil: somente o próprio membro vê (não aparecem para o ADM nem no site)
 const perfilDe = u => ({ telefone: u.telefone || '', localidade: u.localidade || '', videos: [0, 1, 2].map(i => (u.videos || [])[i] || ''), foto: u.fotoPerfil || null });
-app.get('/api/me', auth, (req, res) => res.json({ user: pub(req.user), perfil: perfilDe(req.user), funcoes: FUNCOES, etiquetas: ETIQUETAS, maxEtiquetas: MAX_ETIQUETAS }));
+app.get('/api/me', auth, (req, res) => res.json({ user: pub(req.user), perfil: perfilDe(req.user), funcoes: FUNCOES, maxFuncoes: MAX_FUNCOES, etiquetas: ETIQUETAS, maxEtiquetas: MAX_ETIQUETAS }));
 app.post('/api/me/foto', auth, async (req, res) => {
   try {
     const u = req.user, antigo = u.fotoPerfilArquivo;
@@ -468,7 +478,7 @@ app.patch('/api/me', auth, async (req, res) => {
     if (db.users.some(x => x.id !== u.id && nickKey(x.nickname) === nickKey(n))) return res.status(409).json({ error: 'Nickname já em uso.' });
     u.nickname = n;
   }
-  // função e classe são definidas somente pela administração (liberam as trilhas)
+  // classe é definida pela administração; funções podem ser marcadas pelo membro (até 5)
   if (b.telefone !== undefined) {
     const t = str(b.telefone, 25);
     if (t && !/^[0-9+()\-\s]{8,25}$/.test(t)) return res.status(400).json({ error: 'Telefone inválido. Use só números, espaço, +, ( ) e -.' });
@@ -480,6 +490,7 @@ app.patch('/api/me', auth, async (req, res) => {
     for (const v of vids) if (v && !/^https?:\/\/[^\s]+$/i.test(v)) return res.status(400).json({ error: 'Os links de vídeo devem começar com http:// ou https://' });
     u.videos = vids;
   }
+  if (b.funcoes !== undefined) setFuncoes(u, b.funcoes);
   if (b.etiquetas !== undefined) u.etiquetas = limpaEtiquetas(b.etiquetas);
   if (b.uid !== undefined) u.uid = str(b.uid, 20);
   if (b.dispositivo !== undefined) u.dispositivo = str(b.dispositivo, 60);
@@ -604,7 +615,7 @@ app.get('/api/me/honra', auth, (req, res) => {
 
 app.get('/api/trilhas', auth, ativo, (req, res) => {
   const mine = new Set(db.progress.filter(p => p.userId === req.user.id).map(p => p.moduleId));
-  res.json({ funcao: req.user.funcao, trilhas: trilhasDo(req.user).map(t => ({ ...t, modulos: t.modulos.map(m => ({ ...m, concluido: mine.has(m.id), video: db.videos[m.id]?.videoId || null })) })) });
+  res.json({ funcao: req.user.funcao, funcoes: req.user.funcoes || [], trilhas: trilhasDo(req.user).map(t => ({ ...t, modulos: t.modulos.map(m => ({ ...m, concluido: mine.has(m.id), video: db.videos[m.id]?.videoId || null })) })) });
 });
 
 app.post('/api/trilhas/progresso', auth, ativo, (req, res) => {
@@ -684,7 +695,7 @@ app.patch('/api/admin/usuarios/:id', auth, staff, (req, res) => {
     u.status = b.status;
   }
   if (b.classe !== undefined && CLASSES.includes(b.classe)) u.classe = b.classe;
-  if (b.funcao !== undefined && FUNCOES.includes(b.funcao)) u.funcao = b.funcao;
+  if (b.funcoes !== undefined) setFuncoes(u, b.funcoes);
   if (b.etiquetas !== undefined) u.etiquetas = limpaEtiquetas(b.etiquetas);
   if (b.nickname !== undefined) {
     const n = str(b.nickname, 24);
@@ -715,7 +726,8 @@ app.post('/api/admin/usuarios', auth, staff, (req, res) => {
   if (email && db.users.some(u => u.email === email)) return res.status(409).json({ error: 'E-mail já cadastrado.' });
   if (db.users.some(u => nickKey(u.nickname) === nickKey(nickname))) return res.status(409).json({ error: 'Nickname já em uso.' });
   const role = ROLES.includes(b.role) ? b.role : 'membro';
-  const u = { id: id(), email, nickname, passwordHash: bcrypt.hashSync(senha, 12), mustChange: true, classe, funcao: FUNCOES.includes(b.funcao) ? b.funcao : 'Ainda não definida', uid: '', dispositivo: '', role, status: 'ativo', publico: false, createdAt: now(), approvedAt: now() };
+  const u = { id: id(), email, nickname, passwordHash: bcrypt.hashSync(senha, 12), mustChange: true, classe, uid: '', dispositivo: '', role, status: 'ativo', publico: false, createdAt: now(), approvedAt: now() };
+  setFuncoes(u, b.funcoes || (b.funcao ? [b.funcao] : []));
   db.users.push(u); audit(req.user.id, 'admin_create_user', u.id); save();
   res.status(201).json({ user: pub(u) });
 });

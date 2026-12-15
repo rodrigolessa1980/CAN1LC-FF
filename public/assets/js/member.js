@@ -77,7 +77,7 @@
   }
 
   /* ---------- meu perfil (privado) ---------- */
-  let perfil = null, ETIQ = [], MAXE = 4;
+  let perfil = null, ETIQ = [], MAXE = 4, FUNC = [], MAXF = 5;
   const ytId = u => (String(u).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/) || [])[1];
   function thumbVideo(i) {
     const v = document.getElementById('pf-v' + i).value.trim(), th = document.getElementById('pf-th' + i), id = ytId(v);
@@ -92,7 +92,7 @@
   }
   async function loadPerfil() {
     const d = await api('GET', '/api/me');
-    me = d.user; perfil = d.perfil; ETIQ = d.etiquetas || []; MAXE = d.maxEtiquetas || 4;
+    me = d.user; perfil = d.perfil; ETIQ = d.etiquetas || []; MAXE = d.maxEtiquetas || 4; FUNC = d.funcoes || []; MAXF = d.maxFuncoes || 5;
     document.getElementById('pf-nick').value = me.nickname;
     document.getElementById('pf-classe').value = CLASS_LABEL[me.classe] || '—';
     document.getElementById('pf-email').value = me.email || '';
@@ -101,7 +101,9 @@
     document.getElementById('pf-loc').value = perfil.localidade;
     document.getElementById('pf-uid').value = me.uid || '';
     document.getElementById('pf-disp').value = me.dispositivo || '';
-    document.getElementById('pf-funcao').value = me.funcao || '—';
+    const minhas = new Set(me.funcoes || []), fbox = document.getElementById('pf-func');
+    fbox.innerHTML = FUNC.map(t => `<label><input type="checkbox" value="${esc(t)}" ${minhas.has(t) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('');
+    fbox.onchange = e => { if (fbox.querySelectorAll('input:checked').length > MAXF) { e.target.checked = false; toast(`Escolha no máximo ${MAXF} funções.`); } };
     const mine = new Set(me.etiquetas || []), box = document.getElementById('pf-etiq');
     box.innerHTML = ETIQ.map(t => `<label><input type="checkbox" value="${esc(t)}" ${mine.has(t) ? 'checked' : ''}><span>${esc(fem(t, me.classe))}</span></label>`).join('');
     box.onchange = e => { if (box.querySelectorAll('input:checked').length > MAXE) { e.target.checked = false; toast(`Escolha no máximo ${MAXE} etiquetas.`); } };
@@ -120,6 +122,7 @@
         telefone: document.getElementById('pf-tel').value, localidade: document.getElementById('pf-loc').value,
         uid: document.getElementById('pf-uid').value, dispositivo: document.getElementById('pf-disp').value,
         etiquetas: [...document.querySelectorAll('#pf-etiq input:checked')].map(i => i.value),
+        funcoes: [...document.querySelectorAll('#pf-func input:checked')].map(i => i.value),
         videos: [0, 1, 2].map(i => document.getElementById('pf-v' + i).value.trim())
       });
       me = r.user; perfil = r.perfil;
@@ -154,11 +157,11 @@
   /* ---------- vídeos das trilhas (somente as do membro) ---------- */
   const openTracks = new Set();
   async function loadTrilhas() {
-    const { trilhas, funcao } = await api('GET', '/api/trilhas');
+    const { trilhas, funcoes } = await api('GET', '/api/trilhas');
     if (!openTracks.size && trilhas[0]) openTracks.add(trilhas[0].id);
     document.getElementById('trilhasNota').textContent = staff
       ? 'Como ADM, você vê todas as trilhas. Cada membro vê apenas as trilhas da sua função.'
-      : `Trilhas liberadas para a sua função (${funcao || 'não definida'}). Assista às aulas e marque cada módulo ao concluí-lo.`;
+      : (funcoes && funcoes.length ? `Trilhas liberadas para as suas funções (${funcoes.join(', ')}). Assista às aulas e marque cada módulo ao concluí-lo.` : 'Marque suas funções em "Meu perfil" para liberar as trilhas específicas. As trilhas comuns já estão disponíveis.');
     const el = document.getElementById('tracks');
     el.innerHTML = trilhas.length ? trilhas.map(t => {
       const n = t.modulos.filter(m => m.concluido).length, p = Math.round(100 * n / t.modulos.length);

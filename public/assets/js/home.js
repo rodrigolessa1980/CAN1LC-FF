@@ -1,6 +1,6 @@
 (() => {
   const { api, esc, msg, reveal } = window.CAN1L;
-  const FUNCOES = ['Rushador 1 (abertura)', 'Rushador 2 (cobertura)', 'Rushador 3 (flanco)', 'Suporte', 'Capitão / IGL', 'Sniper', 'Coach / Treinador', 'Ainda não definida'];
+  const FUNCOES = ['Rushador 1 (Entry Fragger)', 'Rushador 2 (Second Fragger)', 'Suporte (Support)', 'Coringa (Flex)', 'Fuzileiro (Rifler)', 'Sniper', 'Flanqueador (Flanker)', 'Capitão (IGL)', 'Batedor (Scout)', 'Âncora (Anchor)', 'Granadeiro (Grenadier)', 'Finalizador (Finisher)', 'Fullgás'];
 
   // navegação
   const nav = document.getElementById('nav');
