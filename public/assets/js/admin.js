@@ -2,9 +2,9 @@
   const { api, esc, initials, toast, msg, ROLE_LABEL } = window.CAN1L;
   const items = [
     { id: 'resumo', label: 'Resumo', icon: 'painel' }, { id: 'membros', label: 'Membros' },
-    { id: 'candidaturas', label: 'Candidaturas' }, { id: 'agenda', label: 'Agenda' }, { id: 'honra', label: 'Pontos de Honra', icon: 'honra' }, { id: 'galeria', label: 'Galeria', icon: 'galeria' }, { id: 'videos', label: 'Vídeos das trilhas', icon: 'video' }, { id: 'auditoria', label: 'Auditoria' }
+    { id: 'candidaturas', label: 'Candidaturas' }, { id: 'agenda', label: 'Agenda' }, { id: 'honra', label: 'Pontos de Honra', icon: 'honra' }, { id: 'galeria', label: 'Galeria', icon: 'galeria' }, { id: 'avisos', label: 'Avisos por e-mail', icon: 'avisos' }, { id: 'videos', label: 'Vídeos das trilhas', icon: 'video' }, { id: 'auditoria', label: 'Auditoria' }
   ];
-  const loaders = { resumo: loadResumo, membros: loadUsers, candidaturas: loadCand, agenda: loadAgenda, honra: loadHonra, galeria: loadGaleria, videos: loadVideos, auditoria: loadAudit };
+  const loaders = { resumo: loadResumo, membros: loadUsers, candidaturas: loadCand, agenda: loadAgenda, honra: loadHonra, galeria: loadGaleria, avisos: loadAvisos, videos: loadVideos, auditoria: loadAudit };
   const shell = await Shell.start({ page: 'admin', items, requireStaff: true, onView: v => loaders[v]?.() });
   if (!shell) return;
   const me = shell.me;
@@ -131,7 +131,11 @@
   }
   aForm.addEventListener('submit', async e => {
     e.preventDefault();
-    try { await api('POST', '/api/admin/agenda', Object.fromEntries(new FormData(aForm))); aForm.reset(); msg(aMsg, 'Treino publicado na agenda dos membros.', 'ok'); loadAgenda(); }
+    try {
+      const body = Object.fromEntries(new FormData(aForm)); body.avisar = !!body.avisar;
+      const r = await api('POST', '/api/admin/agenda', body); aForm.reset();
+      msg(aMsg, 'Treino publicado na agenda dos membros.' + (r.aviso ? ` Aviso enviado para ${r.aviso.enviados} membro(s) por e-mail.` : body.avisar ? ' (Envio de e-mails ainda não configurado.)' : ''), 'ok'); loadAgenda();
+    }
     catch (err) { msg(aMsg, err.message); }
   });
 
@@ -175,6 +179,27 @@
       msg(hMsg, `Ranking publicado: ${r.total} membros no ranking e ${r.semTag} sem TAG. Já está no site.`, 'ok');
       loadHonra();
     } catch (err) { msg(hMsg, err.message); }
+  });
+
+  /* ---------- avisos por e-mail ---------- */
+  async function loadAvisos() {
+    const i = await api('GET', '/api/admin/avisos/info');
+    avInfo.innerHTML = i.envioAtivo
+      ? `<div><b>Envio ativo pelo e-mail da guilda.</b><p>Recebem avisos: ${i.todos} membro(s) com e-mail confirmado (${i.dogs} DOGs · ${i.cats} CATs). ${i.semConfirmar} ainda sem e-mail confirmado.</p></div>`
+      : `<div><b>O envio de e-mails ainda não está configurado.</b><p>Falta cadastrar na Vercel a senha de app do Gmail da guilda (variável SMTP_PASS). Depois disso, os avisos, as confirmações e a recuperação de senha passam a funcionar.</p></div>`;
+    avEnviar.disabled = !i.envioAtivo;
+  }
+  avForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    const alvo = document.getElementById('av-alvo'), nome = alvo.options[alvo.selectedIndex].text;
+    if (!confirm(`Enviar este aviso por e-mail para: ${nome}?`)) return;
+    avEnviar.disabled = true;
+    try {
+      const r = await api('POST', '/api/admin/avisos', { alvo: alvo.value, assunto: document.getElementById('av-assunto').value, mensagem: document.getElementById('av-msg').value });
+      msg(avMsg, r.total ? `Aviso enviado para ${r.enviados} de ${r.total} membro(s).` : 'Nenhum membro com e-mail confirmado nesse grupo ainda.', r.enviados || !r.total ? 'ok' : 'err');
+      if (r.enviados) avForm.reset();
+    } catch (err) { msg(avMsg, err.message); }
+    avEnviar.disabled = false;
   });
 
   /* ---------- galeria de membros ---------- */
@@ -327,7 +352,7 @@
   }
 
   /* ---------- auditoria ---------- */
-  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', honra_publish: 'Publicou Pontos de Honra', honra_delete: 'Excluiu Pontos de Honra', galeria_add: 'Adicionou foto à galeria', galeria_edit: 'Editou foto da galeria', galeria_delete: 'Excluiu foto da galeria', admin_reset_password: 'Redefiniu senha', primeiro_acesso: 'Concluiu o primeiro acesso', email_confirmado: 'Confirmou o e-mail', reset_solicitado: 'Pediu recuperação de senha', senha_redefinida: 'Redefiniu a senha por e-mail', seed_membros: 'Contas da guilda criadas', video_remove: 'Removeu vídeo' };
+  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', honra_publish: 'Publicou Pontos de Honra', honra_delete: 'Excluiu Pontos de Honra', galeria_add: 'Adicionou foto à galeria', aviso_email: 'Enviou aviso por e-mail', perfil_foto: 'Trocou a foto de perfil', galeria_edit: 'Editou foto da galeria', galeria_delete: 'Excluiu foto da galeria', admin_reset_password: 'Redefiniu senha', primeiro_acesso: 'Concluiu o primeiro acesso', email_confirmado: 'Confirmou o e-mail', reset_solicitado: 'Pediu recuperação de senha', senha_redefinida: 'Redefiniu a senha por e-mail', seed_membros: 'Contas da guilda criadas', video_remove: 'Removeu vídeo' };
   async function loadAudit() {
     const { eventos } = await api('GET', '/api/admin/auditoria');
     logBody.innerHTML = eventos.map(e => `<tr><td class="muted">${fmt(e.at)}</td><td>${esc(e.actor)}</td><td>${esc(ACT[e.action] || e.action)}${e.detail && typeof e.detail === 'object' ? ` <small class="muted">${esc(Object.entries(e.detail).map(([k, v]) => k + ': ' + v).join(', '))}</small>` : ''}</td><td>${esc(e.target || '')}</td></tr>`).join('');

@@ -7,27 +7,17 @@
 
   // Membro: Área do membro, Vídeos das trilhas, Ver site, Sair. ADM: tudo.
   const itemsFor = (me, staff) => staff
-    ? [{ id: 'painel', label: 'Área do membro', icon: 'painel' }, { id: 'trilhas', label: 'Vídeos das trilhas', icon: 'video' },
+    ? [{ id: 'painel', label: 'Área do membro', icon: 'painel' }, { id: 'perfil', label: 'Meu perfil', icon: 'perfil' }, { id: 'trilhas', label: 'Vídeos das trilhas', icon: 'video' },
        { id: 'agenda', label: 'Agenda' }, { id: 'rotina', label: 'Rotina semanal' }, { id: 'matilha', label: 'Matilha' }]
-    : [{ id: 'painel', label: 'Área do membro', icon: 'painel' }, { id: 'trilhas', label: 'Vídeos das trilhas', icon: 'video' }];
+    : [{ id: 'painel', label: 'Área do membro', icon: 'painel' }, { id: 'perfil', label: 'Meu perfil', icon: 'perfil' }, { id: 'trilhas', label: 'Vídeos das trilhas', icon: 'video' }];
 
   const fem = (t, c) => c === 'CAT' ? ({ Competidor: 'Competidora', 'Criador de conteúdo': 'Criadora de conteúdo' }[t] || t) : t;
-  let ETIQ = [], MAXE = 4;
-  api('GET', '/api/me').then(d => { ETIQ = d.etiquetas || []; MAXE = d.maxEtiquetas || 4; if (document.getElementById('profForm').nickname.value) renderEtiq(); }).catch(() => {});
-  function renderEtiq() {
-    const box = document.getElementById('p-etiq'), mine = new Set(me.etiquetas || []);
-    box.innerHTML = ETIQ.map(t => `<label><input type="checkbox" value="${esc(t)}" ${mine.has(t) ? 'checked' : ''}><span>${esc(fem(t, me.classe))}</span></label>`).join('');
-    box.onchange = e => {
-      const marcadas = box.querySelectorAll('input:checked');
-      if (marcadas.length > MAXE) { e.target.checked = false; toast(`Escolha no máximo ${MAXE} etiquetas.`); }
-    };
-  }
   let pending = false;
   const shell = await Shell.start({
     page: 'membros', items: itemsFor,
     onView: v => {
       if (pending) { document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.id === 'v-pendente')); return; }
-      ({ painel: loadPainel, trilhas: loadTrilhas, agenda: loadAgenda, matilha: loadMatilha })[v]?.();
+      ({ painel: loadPainel, perfil: loadPerfil, trilhas: loadTrilhas, agenda: loadAgenda, matilha: loadMatilha })[v]?.();
     }
   });
   if (!shell) return;
@@ -48,7 +38,6 @@
     document.getElementById('sClasse').textContent = me.classe || '—';
     document.getElementById('sFuncao').textContent = me.funcao || '';
     if (me.classe) { const em = document.getElementById('sEmblem'); em.src = emblem(me.classe); em.alt = 'Emblema ' + me.classe; em.hidden = false; }
-    fillPerfil();
 
     api('GET', '/api/me/honra').then(({ honra: h }) => {
       const el = document.getElementById('honraMe'), sH = document.getElementById('sHonra'), sI = document.getElementById('sHonraInfo');
@@ -87,21 +76,75 @@
     }
   }
 
-  function fillPerfil() {
-    const f = document.getElementById('profForm');
-    f.nickname.value = me.nickname; f.email.value = me.email || ''; f.uid.value = me.uid || ''; f.dispositivo.value = me.dispositivo || '';
-    document.getElementById('p-classe').value = CLASS_LABEL[me.classe] || '—';
-    document.getElementById('p-funcao').value = me.funcao || '—';
-    if (ETIQ.length) renderEtiq();
+  /* ---------- meu perfil (privado) ---------- */
+  let perfil = null, ETIQ = [], MAXE = 4;
+  const ytId = u => (String(u).match(/(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/) || [])[1];
+  function thumbVideo(i) {
+    const v = document.getElementById('pf-v' + i).value.trim(), th = document.getElementById('pf-th' + i), id = ytId(v);
+    th.style.backgroundImage = id ? `url(https://i.ytimg.com/vi/${id}/mqdefault.jpg)` : '';
+    th.textContent = id ? '' : (v ? 'link' : 'sem vídeo');
   }
-  document.getElementById('profForm').addEventListener('submit', async e => {
-    e.preventDefault(); const f = e.target;
+  function fotoPerfil() {
+    const box = document.getElementById('pfImg');
+    box.style.backgroundImage = perfil.foto ? `url("${perfil.foto}")` : '';
+    document.getElementById('pfIni').textContent = perfil.foto ? '' : initials(me.nickname);
+    document.getElementById('pfDel').hidden = !perfil.foto;
+  }
+  async function loadPerfil() {
+    const d = await api('GET', '/api/me');
+    me = d.user; perfil = d.perfil; ETIQ = d.etiquetas || []; MAXE = d.maxEtiquetas || 4;
+    document.getElementById('pf-nick').value = me.nickname;
+    document.getElementById('pf-classe').value = CLASS_LABEL[me.classe] || '—';
+    document.getElementById('pf-email').value = me.email || '';
+    document.getElementById('pfEmailHint').textContent = me.emailConfirmado ? 'E-mail confirmado ✓ · usado para avisos da guilda e recuperação de senha.' : 'Usado para confirmações, avisos da guilda e recuperação de senha. Ainda não confirmado.';
+    document.getElementById('pf-tel').value = perfil.telefone;
+    document.getElementById('pf-loc').value = perfil.localidade;
+    document.getElementById('pf-uid').value = me.uid || '';
+    document.getElementById('pf-disp').value = me.dispositivo || '';
+    document.getElementById('pf-funcao').value = me.funcao || '—';
+    const mine = new Set(me.etiquetas || []), box = document.getElementById('pf-etiq');
+    box.innerHTML = ETIQ.map(t => `<label><input type="checkbox" value="${esc(t)}" ${mine.has(t) ? 'checked' : ''}><span>${esc(fem(t, me.classe))}</span></label>`).join('');
+    box.onchange = e => { if (box.querySelectorAll('input:checked').length > MAXE) { e.target.checked = false; toast(`Escolha no máximo ${MAXE} etiquetas.`); } };
+    document.getElementById('pfVideos').innerHTML = [0, 1, 2].map(i => `
+      <div class="pf-video"><div class="th" id="pf-th${i}"></div>
+        <div class="field"><label for="pf-v${i}">Vídeo ${i + 1}</label><input id="pf-v${i}" type="url" maxlength="300" placeholder="https://youtu.be/..." value="${esc(perfil.videos[i] || '')}"></div></div>`).join('');
+    [0, 1, 2].forEach(i => { thumbVideo(i); document.getElementById('pf-v' + i).addEventListener('input', () => thumbVideo(i)); });
+    fotoPerfil();
+  }
+  document.getElementById('perfilForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    const out = document.getElementById('pfMsg'), btn = document.getElementById('pfSalvar'); btn.disabled = true;
     try {
-      const r = await api('PATCH', '/api/me', { nickname: f.nickname.value, email: f.email.value, uid: f.uid.value, dispositivo: f.dispositivo.value, etiquetas: [...document.querySelectorAll('#p-etiq input:checked')].map(i => i.value) }); me = r.user;
-      document.getElementById('hello').textContent = 'Olá, ' + me.nickname;
-      msg(document.getElementById('profMsg'), r.emailEnviado ? 'Dados atualizados. Enviamos um link para confirmar o novo e-mail.' : 'Dados atualizados.', 'ok');
-    } catch (err) { msg(document.getElementById('profMsg'), err.message); }
+      const r = await api('PATCH', '/api/me', {
+        nickname: document.getElementById('pf-nick').value, email: document.getElementById('pf-email').value,
+        telefone: document.getElementById('pf-tel').value, localidade: document.getElementById('pf-loc').value,
+        uid: document.getElementById('pf-uid').value, dispositivo: document.getElementById('pf-disp').value,
+        etiquetas: [...document.querySelectorAll('#pf-etiq input:checked')].map(i => i.value),
+        videos: [0, 1, 2].map(i => document.getElementById('pf-v' + i).value.trim())
+      });
+      me = r.user; perfil = r.perfil;
+      msg(out, r.emailEnviado ? 'Perfil salvo. Enviamos um link para confirmar o novo e-mail.' : 'Perfil salvo.', 'ok');
+    } catch (err) { msg(out, err.message); }
+    btn.disabled = false;
   });
+  document.getElementById('pfFile').addEventListener('change', e => {
+    const f = e.target.files[0]; if (!f) return;
+    const img = new Image();
+    img.onload = async () => {
+      const max = 800, k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas'); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(img.src);
+      try { perfil = (await api('POST', '/api/me/foto', { foto: c.toDataURL('image/jpeg', 0.86) })).perfil; fotoPerfil(); toast('Foto atualizada.'); }
+      catch (err) { toast(err.message); }
+      e.target.value = '';
+    };
+    img.onerror = () => toast('Não foi possível ler esta imagem.');
+    img.src = URL.createObjectURL(f);
+  });
+  document.getElementById('pfDel').onclick = async () => {
+    if (!confirm('Remover sua foto de perfil?')) return;
+    try { perfil = (await api('DELETE', '/api/me/foto', {})).perfil; fotoPerfil(); } catch (err) { toast(err.message); }
+  };
   document.getElementById('passForm').addEventListener('submit', async e => {
     e.preventDefault(); const f = e.target;
     try { await api('PATCH', '/api/me', { senhaAtual: f.senhaAtual.value, novaSenha: f.novaSenha.value }); f.reset(); msg(document.getElementById('passMsg'), 'Senha alterada com sucesso.', 'ok'); }

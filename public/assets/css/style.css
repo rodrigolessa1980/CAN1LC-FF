@@ -573,3 +573,12 @@ dialog::backdrop { background: rgba(0,0,0,.75); backdrop-filter: blur(4px); }
 .klass-list li small { margin-left: auto; font: 800 9px/1 var(--body); letter-spacing: .14em; color: var(--k); border: 1px solid var(--k); padding: 3px 5px; border-radius: 2px; }
 .klass-list { align-items: start; }
 .klass-list li { align-content: start; }
+
+/* ---------- Meu perfil ---------- */
+.perfil-grid { display: grid; grid-template-columns: 260px 1fr; gap: 18px; align-items: start; }
+.pf-img { aspect-ratio: 1; border-radius: 50%; overflow: hidden; border: 2px solid var(--red); background: var(--coal) center/cover no-repeat; display: grid; place-items: center; box-shadow: 0 0 40px -14px var(--red-glow); }
+.pf-img span { font: 700 3rem/1 var(--display); color: var(--silver-2); }
+.pf-video { display: grid; grid-template-columns: 120px 1fr; gap: 14px; align-items: center; }
+.pf-video .th { aspect-ratio: 16/9; border: 1px solid var(--line-2); border-radius: 3px; background: var(--coal) center/cover no-repeat; display: grid; place-items: center; color: var(--muted); font-size: 11px; }
+@media (max-width: 860px) { .perfil-grid { grid-template-columns: 1fr; } .perfil-foto { max-width: 280px; } }
+@media (max-width: 560px) { .pf-video { grid-template-columns: 1fr; } .pf-video .th { max-width: 200px; } }

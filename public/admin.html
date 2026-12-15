@@ -74,6 +74,7 @@
               <div class="field"><label for="a-alvo">Para</label><select id="a-alvo" name="alvo"><option value="todos">Toda a matilha</option><option value="DOG">Somente DOGs</option><option value="CAT">Somente CATs</option></select></div>
             </div>
             <div class="field"><label for="a-desc">Descrição</label><textarea id="a-desc" name="descricao" maxlength="400"></textarea></div>
+            <label class="check"><input type="checkbox" name="avisar" value="1"> Avisar os membros por e-mail</label>
             <div class="msg" id="aMsg" role="alert"></div>
             <button class="btn" type="submit">Publicar na agenda</button>
           </form>
@@ -101,6 +102,24 @@
         <div class="box"><h3>Prévia <span class="tag" id="hCount">—</span></h3><div class="honra-prev" id="hPrevBox"><div class="empty"><b>Cole a lista e clique em Pré-visualizar</b>Você confere quem entrou no ranking antes de publicar.</div></div></div>
       </div>
       <div class="box"><h3>Semanas publicadas</h3><div id="hWeeks"></div></div>
+    </section>
+
+    <section class="view" id="v-avisos">
+      <div class="topbar"><div><span class="kicker">Comunicação</span><h1 class="display metal">Avisos por e-mail</h1></div></div>
+      <div class="notice" id="avInfo" style="margin-bottom:20px"></div>
+      <div class="box" style="max-width:760px">
+        <h3>Novo aviso</h3>
+        <form class="form" id="avForm">
+          <div class="row">
+            <div class="field"><label for="av-alvo">Para</label><select id="av-alvo"><option value="todos">Toda a matilha</option><option value="DOG">Somente DOGs</option><option value="CAT">Somente CATs</option></select></div>
+            <div class="field"><label for="av-assunto">Assunto</label><input id="av-assunto" maxlength="100" placeholder="Ex.: Scrim confirmado no sábado"></div>
+          </div>
+          <div class="field"><label for="av-msg">Mensagem</label><textarea id="av-msg" maxlength="3000" style="min-height:160px"></textarea></div>
+          <div class="msg" id="avMsg" role="alert"></div>
+          <button class="btn" type="submit" id="avEnviar">Enviar aviso</button>
+        </form>
+        <p class="muted" style="font-size:12.5px;margin:14px 0 0">Enviado pelo e-mail da guilda, em cópia oculta, somente para membros com e-mail confirmado.</p>
+      </div>
     </section>
 
     <section class="view" id="v-galeria">

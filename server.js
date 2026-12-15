@@ -163,10 +163,32 @@ if (!USE_REMOTE && applySeeds()) save();
 const MAIL_FROM = (process.env.MAIL_FROM || '').trim();
 const MAIL_FROM_NAME = process.env.MAIL_FROM_NAME || 'CAN1L eSports';
 const BREVO_KEY = (process.env.BREVO_API_KEY || '').trim(), RESEND_KEY = (process.env.RESEND_API_KEY || '').trim();
-const MAIL_ON = !!(MAIL_FROM && (BREVO_KEY || RESEND_KEY));
+// SMTP (ex.: Gmail da guilda com "senha de app"): SMTP_USER + SMTP_PASS; host/porta padrão do Gmail
+const SMTP_USER = (process.env.SMTP_USER || '').trim(), SMTP_PASS = (process.env.SMTP_PASS || '').replace(/\s+/g, '');
+const SMTP_ON = !!(SMTP_USER && SMTP_PASS);
+const MAIL_ON = SMTP_ON ? true : !!(MAIL_FROM && (BREVO_KEY || RESEND_KEY));
+let smtp = null;
+function transporte() {
+  if (!smtp) smtp = require('nodemailer').createTransport({
+    host: process.env.SMTP_HOST || 'smtp.gmail.com', port: Number(process.env.SMTP_PORT) || 465,
+    secure: (Number(process.env.SMTP_PORT) || 465) === 465, auth: { user: SMTP_USER, pass: SMTP_PASS }
+  });
+  return smtp;
+}
 const SITE_URL = (process.env.SITE_URL || (ON_VERCEL ? 'https://' + (process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || 'can1l.vercel.app') : `http://localhost:${PORT}`)).replace(/\/+$/, '');
-async function enviarEmail(to, assunto, html) {
+async function enviarEmail(to, assunto, html, bcc) {
   if (!MAIL_ON) return false;
+  if (SMTP_ON) {
+    try {
+      await transporte().sendMail({ from: `"${MAIL_FROM_NAME}" <${MAIL_FROM || SMTP_USER}>`, to, bcc, subject: assunto, html });
+      return true;
+    } catch (e) { console.error('Falha no envio (SMTP):', e.message); return false; }
+  }
+  if (bcc) { // provedores por API: envia um por um
+    let ok = true;
+    for (const b of [].concat(bcc)) ok = (await enviarEmail(b, assunto, html)) && ok;
+    return ok;
+  }
   try {
     const r = BREVO_KEY
       ? await fetch('https://api.brevo.com/v3/smtp/email', { method: 'POST', headers: { 'api-key': BREVO_KEY, 'Content-Type': 'application/json', accept: 'application/json' },
@@ -283,7 +305,7 @@ app.use((req, res, next) => {
   next();
 });
 const jsonSmall = express.json({ limit: '50kb' }), jsonBig = express.json({ limit: '4mb' });
-app.use((req, res, next) => (req.path.startsWith('/api/admin/galeria') ? jsonBig : jsonSmall)(req, res, next));
+app.use((req, res, next) => (req.path.startsWith('/api/admin/galeria') || req.path === '/api/me/foto' ? jsonBig : jsonSmall)(req, res, next));
 if (USE_REMOTE) {
   app.use('/api', async (req, res, next) => {
     try { await loadRemote(); }
@@ -385,7 +407,25 @@ app.post('/api/auth/login', (req, res) => {
 
 app.post('/api/auth/logout', (req, res) => { clearSession(res); res.json({ ok: true }); });
 
-app.get('/api/me', auth, (req, res) => res.json({ user: pub(req.user), funcoes: FUNCOES, etiquetas: ETIQUETAS, maxEtiquetas: MAX_ETIQUETAS }));
+// dados privados do perfil: somente o próprio membro vê (não aparecem para o ADM nem no site)
+const perfilDe = u => ({ telefone: u.telefone || '', localidade: u.localidade || '', videos: [0, 1, 2].map(i => (u.videos || [])[i] || ''), foto: u.fotoPerfil || null });
+app.get('/api/me', auth, (req, res) => res.json({ user: pub(req.user), perfil: perfilDe(req.user), funcoes: FUNCOES, etiquetas: ETIQUETAS, maxEtiquetas: MAX_ETIQUETAS }));
+app.post('/api/me/foto', auth, async (req, res) => {
+  try {
+    const u = req.user, antigo = u.fotoPerfilArquivo;
+    const f = await guardarFoto(req.body?.foto, 'perfis/');
+    u.fotoPerfil = f.url; u.fotoPerfilArquivo = f.arquivo;
+    if (antigo) apagarFoto(antigo);
+    audit(u.id, 'perfil_foto', u.id); save();
+    res.json({ perfil: perfilDe(u) });
+  } catch (e) { res.status(e.status || 500).json({ error: e.message || 'Erro ao salvar a foto.' }); }
+});
+app.delete('/api/me/foto', auth, (req, res) => {
+  const u = req.user;
+  if (u.fotoPerfilArquivo) apagarFoto(u.fotoPerfilArquivo);
+  u.fotoPerfil = null; u.fotoPerfilArquivo = null; save();
+  res.json({ perfil: perfilDe(u) });
+});
 
 app.post('/api/me/primeiro-acesso', auth, async (req, res) => {
   const u = req.user, b = req.body || {};
@@ -422,6 +462,17 @@ app.patch('/api/me', auth, async (req, res) => {
     u.nickname = n;
   }
   // função e classe são definidas somente pela administração (liberam as trilhas)
+  if (b.telefone !== undefined) {
+    const t = str(b.telefone, 25);
+    if (t && !/^[0-9+()\-\s]{8,25}$/.test(t)) return res.status(400).json({ error: 'Telefone inválido. Use só números, espaço, +, ( ) e -.' });
+    u.telefone = t;
+  }
+  if (b.localidade !== undefined) u.localidade = str(b.localidade, 80);
+  if (b.videos !== undefined) {
+    const vids = (Array.isArray(b.videos) ? b.videos : []).slice(0, 3).map(v => str(v, 300));
+    for (const v of vids) if (v && !/^https?:\/\/[^\s]+$/i.test(v)) return res.status(400).json({ error: 'Os links de vídeo devem começar com http:// ou https://' });
+    u.videos = vids;
+  }
   if (b.etiquetas !== undefined) u.etiquetas = limpaEtiquetas(b.etiquetas);
   if (b.uid !== undefined) u.uid = str(b.uid, 20);
   if (b.dispositivo !== undefined) u.dispositivo = str(b.dispositivo, 60);
@@ -437,7 +488,7 @@ app.patch('/api/me', auth, async (req, res) => {
   let emailEnviado = false;
   if (res.locals.enviarConfirmacao) emailEnviado = await enviarConfirmacao(u);
   audit(u.id, 'profile_update', u.id); save();
-  res.json({ user: pub(u), emailEnviado });
+  res.json({ user: pub(u), perfil: perfilDe(u), emailEnviado });
 });
 
 /* ---------- confirmação de e-mail e recuperação de senha ---------- */
@@ -681,7 +732,7 @@ app.get('/api/admin/agenda', auth, staff, (req, res) => {
     }))
   });
 });
-app.post('/api/admin/agenda', auth, staff, (req, res) => {
+app.post('/api/admin/agenda', auth, staff, async (req, res) => {
   const b = req.body || {};
   const s = {
     id: id(), titulo: str(b.titulo, 80), tipo: ['Treino individual', 'Treino por função', 'Treino de squad', 'Scrim', 'Revisão de gameplay', 'Competição'].includes(b.tipo) ? b.tipo : 'Treino de squad',
@@ -691,7 +742,12 @@ app.post('/api/admin/agenda', auth, staff, (req, res) => {
   };
   if (!s.titulo || !s.data || !s.hora) return res.status(400).json({ error: 'Informe título, data e horário.' });
   db.agenda.push(s); audit(req.user.id, 'agenda_create', s.id); save();
-  res.status(201).json({ sessao: s });
+  let aviso = null;
+  if (b.avisar && MAIL_ON) {
+    const [y, m, d] = s.data.split('-');
+    aviso = await enviarAviso(s.alvo, `Novo treino: ${s.titulo}`, `${s.tipo} marcado para ${d}/${m}/${y} às ${s.hora}${s.responsavel ? ' com ' + s.responsavel : ''}.${s.descricao ? '\n\n' + s.descricao : ''}\n\nConfirme sua presença na área do membro.`);
+  }
+  res.status(201).json({ sessao: s, aviso });
 });
 app.patch('/api/admin/agenda/:id', auth, staff, (req, res) => {
   const s = db.agenda.find(x => x.id === req.params.id);
@@ -721,12 +777,12 @@ app.put('/api/admin/videos/:moduleId', auth, staff, (req, res) => {
    Fotos: Supabase Storage (bucket público "galeria") quando configurado; senão, pasta public/uploads/galeria. */
 const GAL_BUCKET = 'galeria';
 let bucketOk = false;
-async function guardarFoto(dataUrl) {
+async function guardarFoto(dataUrl, pasta = '') {
   const m = String(dataUrl || '').match(/^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
   if (!m) throw Object.assign(new Error('Foto inválida. Envie JPG, PNG ou WEBP.'), { status: 400 });
   const buf = Buffer.from(m[2], 'base64');
   if (buf.length > 3 * 1024 * 1024) throw Object.assign(new Error('Foto muito grande (máximo 3 MB).'), { status: 400 });
-  const ext = m[1] === 'jpeg' ? 'jpg' : m[1], nome = `${id()}.${ext}`;
+  const ext = m[1] === 'jpeg' ? 'jpg' : m[1], nome = `${pasta}${id()}.${ext}`;
   if (USE_SB) {
     const h = { apikey: SB_KEY, ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}) };
     if (!bucketOk) {
@@ -738,9 +794,9 @@ async function guardarFoto(dataUrl) {
     return { url: `${SB_URL}/storage/v1/object/public/${GAL_BUCKET}/${nome}`, arquivo: nome };
   }
   if (ON_VERCEL) throw Object.assign(new Error('Para salvar fotos na Vercel, configure o Supabase.'), { status: 400 });
-  const dir = path.join(__dirname, 'public', 'uploads', 'galeria');
+  const dir = path.join(__dirname, 'public', 'uploads', 'galeria', pasta);
   fs.mkdirSync(dir, { recursive: true });
-  fs.writeFileSync(path.join(dir, nome), buf);
+  fs.writeFileSync(path.join(__dirname, 'public', 'uploads', 'galeria', nome), buf);
   return { url: `/uploads/galeria/${nome}`, arquivo: nome };
 }
 async function apagarFoto(arquivo) {
@@ -791,6 +847,35 @@ app.delete('/api/admin/galeria/:id', auth, staff, (req, res) => {
   const [g] = db.galeria.splice(i, 1); apagarFoto(g.arquivo);
   audit(req.user.id, 'galeria_delete', g.nick); save();
   res.json({ ok: true });
+});
+
+/* ---------- Avisos por e-mail (ADM) ---------- */
+function destinatarios(alvo) {
+  return db.users.filter(u => u.status === 'ativo' && u.email && u.emailConfirmado && (alvo === 'DOG' || alvo === 'CAT' ? u.classe === alvo : true)).map(u => u.email);
+}
+async function enviarAviso(alvo, assunto, mensagem, botao = 'Abrir a área do membro') {
+  const lista = destinatarios(alvo);
+  if (!lista.length) return { enviados: 0 };
+  const html = modeloEmail(escHtml(assunto), escHtml(mensagem).replace(/\n/g, '<br>'), botao, `${SITE_URL}/entrar`);
+  let enviados = 0;
+  for (let i = 0; i < lista.length; i += 40) { // em cópia oculta, até 40 por envio
+    const grupo = lista.slice(i, i + 40);
+    if (await enviarEmail(MAIL_FROM || SMTP_USER, `${assunto} · CAN1L eSports`, html, grupo)) enviados += grupo.length;
+  }
+  return { enviados, total: lista.length };
+}
+app.get('/api/admin/avisos/info', auth, staff, (req, res) => res.json({
+  envioAtivo: MAIL_ON, todos: destinatarios('todos').length, dogs: destinatarios('DOG').length, cats: destinatarios('CAT').length,
+  semConfirmar: db.users.filter(u => u.status === 'ativo' && !(u.email && u.emailConfirmado)).length
+}));
+app.post('/api/admin/avisos', auth, staff, async (req, res) => {
+  if (!MAIL_ON) return res.status(503).json({ error: 'O envio de e-mails ainda não está configurado.' });
+  const assunto = str(req.body?.assunto, 100), mensagem = str(req.body?.mensagem, 3000);
+  const alvo = ['todos', 'DOG', 'CAT'].includes(req.body?.alvo) ? req.body.alvo : 'todos';
+  if (!assunto || !mensagem) return res.status(400).json({ error: 'Preencha o assunto e a mensagem.' });
+  const r = await enviarAviso(alvo, assunto, mensagem);
+  audit(req.user.id, 'aviso_email', alvo, { assunto, enviados: r.enviados }); save();
+  res.json(r);
 });
 
 /* ---------- Pontos de Honra (admin) ---------- */

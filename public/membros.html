@@ -36,7 +36,7 @@
     <section class="view" id="v-painel">
       <div class="topbar">
         <div><span class="kicker">Área do membro</span><h1 class="display metal" id="hello">Painel</h1></div>
-        <a href="#trilhas" class="btn sm">Vídeos das trilhas <span class="arrow">→</span></a>
+        <div style="display:flex;gap:10px;flex-wrap:wrap"><a href="#perfil" class="btn ghost sm">Meu perfil</a><a href="#trilhas" class="btn sm">Vídeos das trilhas <span class="arrow">→</span></a></div>
       </div>
       <div class="stats">
         <div class="stat emblem-card"><img id="sEmblem" alt="" hidden><div><small>Classe</small><b id="sClasse">—</b><span id="sFuncao"></span></div></div>
@@ -49,34 +49,60 @@
         <div class="box" id="honraBox"><h3>Pontos de Honra <a href="/#ranking" class="tag">Ver ranking</a></h3><div id="honraMe" class="muted" style="font-size:14px">Carregando…</div></div>
       </div>
       <div class="box" id="agendaMini" hidden><h3>Próximos treinos <a href="#agenda" class="tag">Ver agenda</a></h3><div id="nextEvents"></div></div>
-      <div class="cols">
-        <div class="box">
-          <h3>Meus dados</h3>
-          <form class="form" id="profForm">
-            <div class="row">
-              <div class="field"><label for="p-nick">Nickname</label><input id="p-nick" name="nickname" maxlength="24"></div>
-              <div class="field"><label>Classe</label><input id="p-classe" disabled></div>
-            </div>
-            <div class="field"><label for="p-email">E-mail (obrigatório)</label><input id="p-email" name="email" type="email" required autocomplete="email"><div class="hint">Usado para recuperar a senha.</div></div>
-            <div class="field"><label>Minhas etiquetas <span class="muted" style="letter-spacing:0;text-transform:none;font-weight:500">(até 4, aparecem no site)</span></label><div class="tag-pick" id="p-etiq"></div></div>
-            <div class="field"><label>Função</label><input id="p-funcao" disabled><div class="hint">Classe e função são definidas pela administração.</div></div>
-            <div class="row">
-              <div class="field"><label for="p-uid">UID (opcional)</label><input id="p-uid" name="uid" maxlength="20"></div>
-              <div class="field"><label for="p-disp">Dispositivo</label><input id="p-disp" name="dispositivo" maxlength="60" placeholder="Ex.: iPhone 13"></div>
-            </div>
-            <div class="msg" id="profMsg" role="alert"></div>
-            <button class="btn" type="submit">Salvar dados</button>
-          </form>
+    </section>
+
+    <!-- Meu perfil (privado) -->
+    <section class="view" id="v-perfil">
+      <div class="topbar"><div><span class="kicker">Somente você vê e altera</span><h1 class="display metal">Meu perfil</h1></div>
+        <span class="tag">🔒 Dados privados</span></div>
+      <form id="perfilForm" novalidate>
+      <div class="perfil-grid">
+        <div class="box perfil-foto">
+          <h3>Foto</h3>
+          <div class="pf-img" id="pfImg"><span id="pfIni"></span></div>
+          <label class="btn ghost sm block" style="margin-top:14px">Trocar foto<input type="file" id="pfFile" accept="image/*" hidden></label>
+          <button class="btn ghost sm block" type="button" id="pfDel" style="margin-top:8px" hidden>Remover foto</button>
+          <p class="muted" style="font-size:12px;margin:12px 0 0">Para aparecer na galeria pública do site, fale com um ADM.</p>
         </div>
-        <div class="box">
-          <h3>Alterar senha</h3>
-          <form class="form" id="passForm">
-            <div class="field"><label for="pw-a">Senha atual</label><input id="pw-a" type="password" name="senhaAtual" autocomplete="current-password"></div>
-            <div class="field"><label for="pw-n">Nova senha</label><input id="pw-n" type="password" name="novaSenha" autocomplete="new-password" minlength="8"></div>
-            <div class="msg" id="passMsg" role="alert"></div>
-            <button class="btn ghost" type="submit">Atualizar senha</button>
-          </form>
+        <div>
+          <div class="box">
+            <h3>Meus dados</h3>
+            <div class="form">
+              <div class="row">
+                <div class="field"><label for="pf-nick">Nickname</label><input id="pf-nick" maxlength="24"></div>
+                <div class="field"><label>Classe</label><input id="pf-classe" disabled></div>
+              </div>
+              <div class="field"><label for="pf-email">E-mail (obrigatório)</label><input id="pf-email" type="email" autocomplete="email" required><div class="hint" id="pfEmailHint">Usado para confirmações, avisos da guilda e recuperação de senha.</div></div>
+              <div class="row">
+                <div class="field"><label for="pf-tel">Telefone / WhatsApp</label><input id="pf-tel" type="tel" maxlength="25" autocomplete="tel" placeholder="(47) 99999-9999"></div>
+                <div class="field"><label for="pf-loc">Localidade</label><input id="pf-loc" maxlength="80" placeholder="Cidade - UF"></div>
+              </div>
+              <div class="field"><label>Etiquetas de posicionamento <span class="muted" style="letter-spacing:0;text-transform:none;font-weight:500">(até 4 · aparecem na lista da matilha)</span></label><div class="tag-pick" id="pf-etiq"></div></div>
+              <div class="row">
+                <div class="field"><label for="pf-uid">UID Free Fire</label><input id="pf-uid" maxlength="20" inputmode="numeric"></div>
+                <div class="field"><label for="pf-disp">Dispositivo</label><input id="pf-disp" maxlength="60" placeholder="Ex.: iPhone 13"></div>
+              </div>
+              <div class="field"><label>Função na guilda</label><input id="pf-funcao" disabled><div class="hint">Classe e função são definidas pela administração.</div></div>
+            </div>
+          </div>
+          <div class="box">
+            <h3>Meus vídeos <span class="muted" style="font-size:12px;font-weight:500">até 3 links</span></h3>
+            <div class="form" id="pfVideos"></div>
+            <p class="muted" style="font-size:12px;margin:12px 0 0">YouTube, TikTok, Instagram, Kwai ou outro link público. Os do YouTube mostram a prévia.</p>
+          </div>
+          <div class="msg" id="pfMsg" role="alert" style="margin-bottom:14px"></div>
+          <button class="btn" type="submit" id="pfSalvar">Salvar perfil</button>
         </div>
+      </div>
+      </form>
+      <div class="box" style="margin-top:22px;max-width:520px">
+        <h3>Alterar senha</h3>
+        <form class="form" id="passForm">
+          <div class="field"><label for="pw-a">Senha atual</label><input id="pw-a" type="password" name="senhaAtual" autocomplete="current-password"></div>
+          <div class="field"><label for="pw-n">Nova senha</label><input id="pw-n" type="password" name="novaSenha" autocomplete="new-password" minlength="8"></div>
+          <div class="msg" id="passMsg" role="alert"></div>
+          <button class="btn ghost" type="submit">Atualizar senha</button>
+        </form>
       </div>
     </section>
 
