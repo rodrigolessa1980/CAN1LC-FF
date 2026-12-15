@@ -928,6 +928,17 @@ app.get('/api/admin/auditoria', auth, staff, (req, res) => {
 });
 
 /* ---------- arquivos do site ---------- */
+// Área administrativa: a página só é entregue a ADM ativo; membro vai para a área de membros
+app.get(['/admin', '/admin.html'], async (req, res, next) => {
+  const d = readToken(getCookie(req, COOKIE));
+  if (!d) return res.redirect(302, '/entrar');
+  try { if (USE_REMOTE) await loadRemote(); } catch { return res.redirect(302, '/membros'); }
+  const u = db.users.find(x => x.id === d.uid);
+  if (!u || (u.sessionVersion || 0) !== (d.ver || 0)) return res.redirect(302, '/entrar');
+  if (!isStaff(u) || u.status !== 'ativo') return res.redirect(302, '/membros');
+  res.setHeader('Cache-Control', 'no-store');
+  res.sendFile(path.join(__dirname, 'public', 'admin.html'));
+});
 app.use(express.static(path.join(__dirname, 'public'), { extensions: ['html'] }));
 app.use('/api', (req, res) => res.status(404).json({ error: 'Rota não encontrada.' }));
 app.use((req, res) => res.status(404).sendFile(path.join(__dirname, 'public', 'index.html')));
