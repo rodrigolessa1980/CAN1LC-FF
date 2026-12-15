@@ -1,8 +1,59 @@
 {
-  "versao": "galeria-2026-12-14",
+  "versao": "galeria-2026-12-14b",
   "itens": [
-    { "nick": "Sol", "classe": "CAT", "legenda": "Competidora fixa", "foto": "/assets/galeria/sol.jpg" },
-    { "nick": "PÃO", "classe": "DOG", "legenda": "Competidor fixo", "foto": "/assets/galeria/pao.jpg" },
-    { "nick": "BYGOD", "classe": "DOG", "legenda": "Competidor fixo", "foto": "/assets/galeria/bygod.jpg" }
+    {
+      "nick": "BOLT",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/bolt.jpg"
+    },
+    {
+      "nick": "LUA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/lua.jpg"
+    },
+    {
+      "nick": "MARIA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/maria.jpg"
+    },
+    {
+      "nick": "OLÍVIA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/olivia.jpg"
+    },
+    {
+      "nick": "Sasa",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/sasa.jpg"
+    },
+    {
+      "nick": "TRANS",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/trans.jpg"
+    },
+    {
+      "nick": "Sol",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/sol.jpg"
+    },
+    {
+      "nick": "PÃO",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/pao.jpg"
+    },
+    {
+      "nick": "BYGOD",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/bygod.jpg"
+    }
   ]
 }
