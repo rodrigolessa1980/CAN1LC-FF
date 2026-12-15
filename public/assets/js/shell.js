@@ -82,3 +82,18 @@ window.Shell = (() => {
   }
   return { start, icon };
 })();
+
+// Rótulos das colunas em cada célula: no celular as tabelas viram cartões (ver style.css)
+(() => {
+  const rotular = () => document.querySelectorAll('table.table').forEach(t => {
+    const heads = [...t.querySelectorAll('thead th')].map(th => th.textContent.trim());
+    if (!heads.length) return;
+    t.querySelectorAll('tbody tr').forEach(tr => [...tr.children].forEach((td, i) => {
+      if (td.tagName === 'TD' && !td.hasAttribute('data-label') && !td.hasAttribute('colspan')) td.setAttribute('data-label', heads[i] || '');
+    }));
+  });
+  let pend = false;
+  new MutationObserver(() => { if (!pend) { pend = true; requestAnimationFrame(() => { pend = false; rotular(); }); } })
+    .observe(document.documentElement, { childList: true, subtree: true });
+  document.addEventListener('DOMContentLoaded', rotular);
+})();
