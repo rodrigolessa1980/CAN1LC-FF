@@ -115,11 +115,17 @@ function applySeeds() {
   if (!Array.isArray(db.galeria)) { db.galeria = []; changed = true; }
   for (const u of db.users) if (!['admin', 'membro'].includes(u.role)) { u.role = u.role === 'gestor' ? 'admin' : 'membro'; changed = true; }
   for (const w of SEED_HONRA) if (w && w.semana && !db.honra.some(x => x.semana === w.semana)) { db.honra.push(w); changed = true; }
-  if (ADMIN_EMAIL && ADMIN_PASSWORD && !db.users.some(u => u.email === ADMIN_EMAIL)) {
+  // corrige contas duplicadas com o mesmo código (mantém a primeira, que é a original)
+  const vistos = new Set(), antes = db.users.length;
+  db.users = db.users.filter(u => !vistos.has(u.id) && vistos.add(u.id));
+  if (db.users.length !== antes) { changed = true; console.log('Contas duplicadas removidas:', antes - db.users.length); }
+  // administrador inicial: criado só uma vez (mesmo que depois ele troque o e-mail no perfil)
+  const hAdm = crypto.createHash('sha256').update('can1l-admin:' + ADMIN_EMAIL).digest('hex');
+  const ADMIN_ID = `${hAdm.slice(0, 8)}-${hAdm.slice(8, 12)}-${hAdm.slice(12, 16)}-${hAdm.slice(16, 20)}-${hAdm.slice(20, 32)}`;
+  if (ADMIN_EMAIL && ADMIN_PASSWORD && !db.users.some(u => u.id === ADMIN_ID || u.email === ADMIN_EMAIL) && !db.seeds.includes('admin-inicial')) {
     ADMIN_HASH = ADMIN_HASH || bcrypt.hashSync(ADMIN_PASSWORD, 12);
-    const h = crypto.createHash('sha256').update('can1l-admin:' + ADMIN_EMAIL).digest('hex');
     db.users.push({
-      id: `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20, 32)}`,
+      id: ADMIN_ID,
       email: ADMIN_EMAIL, nickname: 'Rless', passwordHash: ADMIN_HASH,
       classe: 'DOG', funcao: 'Capitão / IGL', uid: '', dispositivo: '', role: 'admin', status: 'ativo',
       publico: false, createdAt: now(), approvedAt: now()
@@ -128,6 +134,7 @@ function applySeeds() {
     console.log('Administrador criado:', ADMIN_EMAIL);
     changed = true;
   }
+  if (ADMIN_EMAIL && db.users.some(u => u.id === ADMIN_ID) && !db.seeds.includes('admin-inicial')) { db.seeds.push('admin-inicial'); changed = true; }
   // contas da guilda (seed/membros.json): aplicado uma única vez por versão
   if (SEED_MEMBROS && !db.seeds.includes(SEED_MEMBROS.versao)) {
     for (const m of SEED_MEMBROS.usuarios) {
