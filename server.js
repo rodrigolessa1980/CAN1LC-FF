@@ -807,7 +807,7 @@ async function apagarFoto(arquivo) {
   } catch { /* ignora */ }
 }
 const galPub = g => ({ id: g.id, nick: g.nick, classe: g.classe, funcao: g.funcao, legenda: g.legenda, foto: g.foto, ordem: g.ordem });
-const galSort = (a, b) => (a.ordem ?? 999) - (b.ordem ?? 999) || a.nick.localeCompare(b.nick);
+const galSort = (a, b) => a.nick.localeCompare(b.nick, 'pt-BR', { sensitivity: 'base' });   // galeria em ordem alfabética
 app.get('/api/public/galeria', (req, res) => res.json({ galeria: db.galeria.filter(g => g.visivel !== false).sort(galSort).map(galPub) }));
 app.get('/api/admin/galeria', auth, staff, (req, res) => res.json({ galeria: [...db.galeria].sort(galSort), funcoes: FUNCOES }));
 function galCampos(g, b) {

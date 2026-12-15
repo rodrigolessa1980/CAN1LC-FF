@@ -212,7 +212,7 @@
     gList.innerHTML = gal.length ? gal.map(g => `
       <div class="gitem ${g.visivel === false ? 'off' : ''}">
         <img src="${esc(g.foto)}" alt="${esc(g.nick)}" loading="lazy">
-        <div class="gm"><b><span class="badge ${esc(g.classe)}">${esc(g.classe)}</span> ${esc(g.nick)}</b><small>${esc(g.funcao || '—')} · ordem ${g.ordem ?? '—'}${g.visivel === false ? ' · oculta' : ''}</small>
+        <div class="gm"><b><span class="badge ${esc(g.classe)}">${esc(g.classe)}</span> ${esc(g.nick)}</b><small>${esc(g.legenda || g.funcao || '—')}${g.visivel === false ? ' · oculta' : ''}</small>
           <div class="ga"><button class="btn sm ghost" data-gedit="${esc(g.id)}">Editar</button><button class="btn sm ghost" data-gvis="${esc(g.id)}">${g.visivel === false ? 'Mostrar' : 'Ocultar'}</button><button class="btn sm ghost" data-gdel="${esc(g.id)}">Excluir</button></div></div>
       </div>`).join('') : '<div class="empty" style="grid-column:1/-1"><b>Galeria vazia</b>Clique em "Adicionar foto" para publicar o primeiro membro.</div>';
   }
@@ -225,7 +225,6 @@
     document.getElementById('g-nick').value = g?.nick || '';
     document.getElementById('g-classe').value = g?.classe || 'DOG';
     document.getElementById('g-funcao').value = g?.funcao || '';
-    document.getElementById('g-ordem').value = g?.ordem ?? gal.length + 1;
     document.getElementById('g-leg').value = g?.legenda || '';
     document.getElementById('g-vis').checked = g ? g.visivel !== false : true;
     gPrev.src = g?.foto || 'data:image/gif;base64,R0lGODlhAQABAAAAACw=';
@@ -253,7 +252,7 @@
   gForm.addEventListener('submit', async e => {
     e.preventDefault();
     const body = { userId: document.getElementById('g-user').value || null, nick: document.getElementById('g-nick').value, classe: document.getElementById('g-classe').value,
-      funcao: document.getElementById('g-funcao').value, ordem: document.getElementById('g-ordem').value, legenda: document.getElementById('g-leg').value, visivel: document.getElementById('g-vis').checked };
+      funcao: document.getElementById('g-funcao').value, legenda: document.getElementById('g-leg').value, visivel: document.getElementById('g-vis').checked };
     if (gFoto) body.foto = gFoto;
     if (!gEdit && !gFoto) return msg(gMsg, 'Escolha uma foto.');
     gSalvar.disabled = true;
