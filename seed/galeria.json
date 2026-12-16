@@ -1,5 +1,5 @@
 {
- "versao": "galeria-2026-12-16c",
+ "versao": "galeria-2026-12-16d",
  "itens": [
   {
    "nick": "BOLT",
@@ -96,6 +96,12 @@
    "classe": "DOG",
    "legenda": "Competidor fixo",
    "foto": "/assets/galeria/chefe.jpg"
+  },
+  {
+   "nick": "DEUSA",
+   "classe": "CAT",
+   "legenda": "Competidora fixa",
+   "foto": "/assets/galeria/deusa.jpg"
   }
  ],
  "remover": [
