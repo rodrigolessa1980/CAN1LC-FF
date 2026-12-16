@@ -56,39 +56,119 @@ const USE_REMOTE = USE_SB || USE_KV;
 const STATE_KEY = process.env.STATE_KEY || 'can1l:db';
 const SB_HEADERS = { apikey: SB_KEY, 'Content-Type': 'application/json', ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}) };
 const EMPTY = { users: [], applications: [], agenda: [], attendance: [], progress: [], audit: [], videos: {}, honra: [], galeria: [] };
-let db;
-try { db = { ...EMPTY, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch { db = structuredClone(EMPTY); }
+// Cada requisição trabalha na SUA cópia do banco (AsyncLocalStorage). Antes, uma variável global era
+// trocada por qualquer outra requisição no meio do caminho (ex.: enquanto o e-mail de confirmação era
+// enviado), e a gravação do primeiro acesso se perdia.
+const { AsyncLocalStorage } = require('async_hooks');
+const ALS = new AsyncLocalStorage();
+let baseDb;
+try { baseDb = { ...EMPTY, ...JSON.parse(fs.readFileSync(DB_FILE, 'utf8')) }; } catch { baseDb = structuredClone(EMPTY); }
+const cur = () => { const st = ALS.getStore(); return st && st.db ? st.db : baseDb; };
+const db = new Proxy({}, {
+  get: (_, k) => cur()[k],
+  set: (_, k, v) => { cur()[k] = v; return true; },
+  has: (_, k) => k in cur(),
+  deleteProperty: (_, k) => { delete cur()[k]; return true; },
+  ownKeys: () => Reflect.ownKeys(cur()),
+  getOwnPropertyDescriptor: (_, k) => (k in cur() ? { value: cur()[k], writable: true, enumerable: true, configurable: true } : undefined),
+});
 const now = () => new Date().toISOString();
-let pendingWrite = Promise.resolve();
 const logFail = e => console.error('Falha ao gravar no banco:', e.message || e);
-function save() {
-  if (USE_SB) {
-    const body = JSON.stringify({ key: STATE_KEY, data: db, updated_at: now() });
-    pendingWrite = fetch(`${SB_URL}/rest/v1/app_state?on_conflict=key`, { method: 'POST', headers: { ...SB_HEADERS, Prefer: 'resolution=merge-duplicates,return=minimal' }, body })
-      .then(async r => { if (!r.ok) logFail(r.status + ' ' + await r.text()); }).catch(logFail);
-    return;
+
+/* Junta as alterações desta requisição (mine x base) com o que outra gravou nesse meio tempo (theirs).
+   Listas de objetos com id: item a item (novo, alterado ou removido). Objetos: chave a chave. */
+const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function mergeVal(base, mine, theirs) {
+  if (same(base, mine)) return theirs;
+  if (same(base, theirs) || theirs === undefined) return mine;
+  const isIdList = v => Array.isArray(v) && v.every(x => x && typeof x === 'object' && 'id' in x);
+  if (isIdList(mine) && isIdList(theirs) && (base === undefined || isIdList(base))) {
+    const bm = new Map((base || []).map(x => [x.id, x])), mm = new Map(mine.map(x => [x.id, x]));
+    const out = [];
+    for (const t of theirs) {
+      if (bm.has(t.id) && !mm.has(t.id)) continue;                     // removido aqui
+      const m = mm.get(t.id), bb = bm.get(t.id);
+      out.push(m && !same(bb, m) ? (bb ? mergeVal(bb, m, t) : m) : t);   // alterado aqui
+    }
+    const seen = new Set(out.map(x => x.id));
+    for (const m of mine) if (!bm.has(m.id) && !seen.has(m.id)) out.push(m);   // novo aqui
+    return out;
   }
-  if (USE_KV) {
-    pendingWrite = fetch(`${KV_URL}/set/${encodeURIComponent(STATE_KEY)}`, { method: 'POST', headers: { Authorization: `Bearer ${KV_TOKEN}` }, body: JSON.stringify(db) })
-      .then(r => { if (!r.ok) logFail(r.status); }).catch(logFail);
-    return;
+  if (Array.isArray(mine) && Array.isArray(theirs) && mine.every(x => typeof x !== 'object')) {
+    const bs = new Set(base || []); const out = theirs.filter(x => !(bs.has(x) && !mine.includes(x)));
+    for (const x of mine) if (!out.includes(x)) out.push(x);
+    return out;
   }
-  const tmp = DB_FILE + '.tmp';
-  fs.writeFileSync(tmp, JSON.stringify(db, null, 2));
-  fs.renameSync(tmp, DB_FILE);
+  if (mine && theirs && typeof mine === 'object' && typeof theirs === 'object' && !Array.isArray(mine) && !Array.isArray(theirs)) {
+    const out = { ...theirs }, bo = (base && typeof base === 'object') ? base : {};
+    for (const k of new Set([...Object.keys(mine), ...Object.keys(bo)])) {
+      if (!(k in mine)) { if (k in bo) delete out[k]; continue; }
+      out[k] = mergeVal(bo[k], mine[k], theirs[k]);
+    }
+    return out;
+  }
+  return mine;
 }
-async function loadRemote() {
-  let data = null;
+
+async function fetchRemote() {
   if (USE_SB) {
     const r = await fetch(`${SB_URL}/rest/v1/app_state?key=eq.${encodeURIComponent(STATE_KEY)}&select=data`, { headers: SB_HEADERS });
     if (!r.ok) throw new Error('Supabase respondeu ' + r.status + ' ' + (await r.text()).slice(0, 200));
-    const rows = await r.json(); data = rows[0]?.data || null;
-  } else {
-    const r = await fetch(`${KV_URL}/get/${encodeURIComponent(STATE_KEY)}`, { headers: { Authorization: `Bearer ${KV_TOKEN}` } });
-    if (!r.ok) throw new Error('banco respondeu ' + r.status);
-    const { result } = await r.json(); data = result ? JSON.parse(result) : null;
+    const rows = await r.json(); return { exists: rows.length > 0, data: rows[0]?.data || null };
   }
-  db = { ...EMPTY, ...(data || {}) };
+  const r = await fetch(`${KV_URL}/get/${encodeURIComponent(STATE_KEY)}`, { headers: { Authorization: `Bearer ${KV_TOKEN}` } });
+  if (!r.ok) throw new Error('banco respondeu ' + r.status);
+  const { result } = await r.json(); return { exists: !!result, data: result ? JSON.parse(result) : null };
+}
+
+// Grava só se ninguém gravou depois da nossa leitura (rev); se gravou, junta e tenta de novo.
+async function commit(st) {
+  for (let tent = 0; tent < 30; tent++) {
+    const rev = st.rev || 0, next = { ...st.db, rev: rev + 1 };
+    if (USE_KV) {
+      const r = await fetch(`${KV_URL}/set/${encodeURIComponent(STATE_KEY)}`, { method: 'POST', headers: { Authorization: `Bearer ${KV_TOKEN}` }, body: JSON.stringify(next) });
+      if (!r.ok) throw new Error('KV ' + r.status);
+      st.db = next; st.rev = rev + 1; st.base = JSON.stringify(next); return;
+    }
+    let ok = false;
+    if (!st.exists) {
+      const r = await fetch(`${SB_URL}/rest/v1/app_state`, { method: 'POST', headers: { ...SB_HEADERS, Prefer: 'return=minimal' }, body: JSON.stringify({ key: STATE_KEY, data: next, updated_at: now() }) });
+      ok = r.ok; if (!ok && r.status !== 409) throw new Error(r.status + ' ' + await r.text());
+    } else {
+      const filtro = rev ? `data->>rev=eq.${rev}` : 'data->>rev=is.null';
+      const r = await fetch(`${SB_URL}/rest/v1/app_state?key=eq.${encodeURIComponent(STATE_KEY)}&${filtro}`, { method: 'PATCH', headers: { ...SB_HEADERS, Prefer: 'return=representation' }, body: JSON.stringify({ data: next, updated_at: now() }) });
+      if (!r.ok) throw new Error(r.status + ' ' + await r.text());
+      ok = (await r.json()).length > 0;
+    }
+    if (ok) { st.db = next; st.rev = rev + 1; st.exists = true; st.base = JSON.stringify(next); return; }
+    // alguém gravou antes: busca o atual e junta as nossas alterações por cima
+    const fresh = await fetchRemote();
+    const theirs = { ...EMPTY, ...(fresh.data || {}) };
+    st.db = mergeVal(JSON.parse(st.base), st.db, theirs);
+    st.rev = theirs.rev || 0; st.exists = fresh.exists; st.base = JSON.stringify(theirs);
+    await new Promise(r => setTimeout(r, Math.min(1500, (30 + Math.random() * 150) * (1 + tent / 3))));
+  }
+  throw new Error('não foi possível gravar após várias tentativas (muitos acessos ao mesmo tempo)');
+}
+
+function save() {
+  if (USE_REMOTE) {
+    const st = ALS.getStore();
+    if (!st) { logFail('gravação fora de uma requisição ignorada'); return; }
+    st.pending = (st.pending || Promise.resolve()).then(() => commit(st)).catch(e => { st.failed = true; logFail(e); });
+    return;
+  }
+  const tmp = DB_FILE + '.tmp';
+  fs.writeFileSync(tmp, JSON.stringify(baseDb, null, 2));
+  fs.renameSync(tmp, DB_FILE);
+}
+const pendingWrite = { finally: f => Promise.resolve((ALS.getStore() || {}).pending).finally(f), then: (a, b) => Promise.resolve((ALS.getStore() || {}).pending).then(a, b) };
+async function loadRemote() {
+  const st = ALS.getStore();
+  const { exists, data } = await fetchRemote();
+  const fresh = { ...EMPTY, ...(data || {}) };
+  if (st) { st.db = fresh; st.rev = fresh.rev || 0; st.exists = exists; st.base = JSON.stringify(fresh); }
+  else baseDb = fresh;
   if (applySeeds()) save();
 }
 const id = () => crypto.randomUUID();
@@ -332,6 +412,7 @@ app.use((req, res, next) => {
 const jsonSmall = express.json({ limit: '50kb' }), jsonBig = express.json({ limit: '4mb' });
 app.use((req, res, next) => (req.path.startsWith('/api/admin/galeria') || req.path === '/api/me/foto' ? jsonBig : jsonSmall)(req, res, next));
 if (USE_REMOTE) {
+  app.use('/api', (req, res, next) => ALS.run({}, () => next()));
   app.use('/api', async (req, res, next) => {
     try { await loadRemote(); }
     catch (e) {
@@ -341,7 +422,14 @@ if (USE_REMOTE) {
       return res.status(503).json({ error: 'Banco de dados indisponível no momento. Avise a administração.' });
     }
     const json = res.json.bind(res);
-    res.json = body => { pendingWrite.finally(() => json(body)); return res; };
+    res.json = body => {
+      const st = ALS.getStore();
+      Promise.resolve(st && st.pending).finally(() => {
+        if (st && st.failed && res.statusCode < 400) { res.status(503); return json({ error: 'Não foi possível salvar agora (muitos acessos ao mesmo tempo). Tente de novo em alguns segundos.' }); }
+        json(body);
+      });
+      return res;
+    };
     next();
   });
 }
@@ -937,7 +1025,7 @@ app.get('/api/admin/auditoria', auth, staff, (req, res) => {
 
 /* ---------- arquivos do site ---------- */
 // Área administrativa: a página só é entregue a ADM ativo; membro vai para a área de membros
-app.get(['/admin', '/admin.html'], async (req, res, next) => {
+app.get(['/admin', '/admin.html'], (req, res, next) => ALS.run({}, () => next()), async (req, res, next) => {
   const d = readToken(getCookie(req, COOKIE));
   if (!d) return res.redirect(302, '/entrar');
   try { if (USE_REMOTE) await loadRemote(); } catch { return res.redirect(302, '/membros'); }
