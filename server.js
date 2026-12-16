@@ -242,6 +242,10 @@ function applySeeds() {
     changed = true;
   }
   // fotos iniciais da galeria (seed/galeria.json), uma vez por versão
+  // limpa fotos repetidas (mesmo membro e mesma imagem), mantendo a primeira
+  { const vist = new Set(), antes = db.galeria.length;
+    db.galeria = db.galeria.filter(x => { const k = nickKey(x.nick) + '|' + x.foto; if (vist.has(k)) return false; vist.add(k); return true; });
+    if (db.galeria.length !== antes) changed = true; }
   if (SEED_GALERIA && !db.seeds.includes(SEED_GALERIA.versao)) {
     // fotos retiradas pela administração: some só a foto inicial (não mexe em fotos novas enviadas pelo painel)
     for (const r of (SEED_GALERIA.remover || [])) {
@@ -254,7 +258,8 @@ function applySeeds() {
     for (const g of SEED_GALERIA.itens) {
       if (db.galeria.some(x => nickKey(x.nick) === nickKey(g.nick))) continue;
       const u = db.users.find(x => nickKey(x.nickname) === nickKey(g.nick));
-      db.galeria.push({ id: id(), nick: g.nick, classe: g.classe, funcao: u && u.funcoes && u.funcoes[0] ? u.funcoes[0] : '', legenda: g.legenda || '',
+      // id fixo por membro: se dois acessos aplicarem a mesma atualização ao mesmo tempo, a junção não duplica
+      db.galeria.push({ id: 'seed-' + crypto.createHash('sha256').update('gal:' + nickKey(g.nick)).digest('hex').slice(0, 20), nick: g.nick, classe: g.classe, funcao: u && u.funcoes && u.funcoes[0] ? u.funcoes[0] : '', legenda: g.legenda || '',
         ordem: db.galeria.length + 1, visivel: true, userId: u ? u.id : null, foto: g.foto, arquivo: null, createdAt: now() });
     }
     db.seeds.push(SEED_GALERIA.versao);
