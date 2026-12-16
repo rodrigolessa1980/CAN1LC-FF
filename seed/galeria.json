@@ -1,5 +1,5 @@
 {
- "versao": "galeria-2026-12-15",
+ "versao": "galeria-2026-12-15b",
  "itens": [
   {
    "nick": "BOLT",
@@ -90,6 +90,12 @@
    "classe": "DOG",
    "legenda": "Competidor fixo",
    "foto": "/assets/galeria/papakill.jpg"
+  },
+  {
+   "nick": "TAVIN",
+   "classe": "DOG",
+   "legenda": "Competidor fixo",
+   "foto": "/assets/galeria/tavin.jpg"
   }
  ]
 }
