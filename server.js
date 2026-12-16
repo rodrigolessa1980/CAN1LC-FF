@@ -222,9 +222,9 @@ async function enviarEmail(to, assunto, html, bcc) {
   } catch (e) { console.error('Falha no envio de e-mail:', e.message); return false; }
 }
 const escHtml = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const modeloEmail = (titulo, texto, botao, link) => `<!doctype html><html><body style="margin:0;background:#050506;font-family:Arial,Helvetica,sans-serif;color:#ecebef">
+const modeloEmail = (titulo, texto, botao, link) => `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#050506;font-family:Arial,Helvetica,sans-serif;color:#ecebef">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#050506;padding:32px 12px"><tr><td align="center">
-<table width="520" cellpadding="0" cellspacing="0" style="max-width:520px;background:#101013;border:1px solid #2a1a45;border-radius:8px;overflow:hidden">
+<table width="100%" cellpadding="0" cellspacing="0" style="width:100%;max-width:520px;background:#101013;border:1px solid #2a1a45;border-radius:8px;overflow:hidden">
 <tr><td style="padding:28px 32px 8px;text-align:center"><img src="${SITE_URL}/assets/img/logo-can1l.jpg" width="120" height="120" alt="CAN1L" style="border-radius:50%"></td></tr>
 <tr><td style="padding:8px 32px 0;text-align:center"><div style="font-size:12px;letter-spacing:4px;color:#b04dff;text-transform:uppercase">CAN1L eSports</div>
 <h1 style="font-size:24px;margin:10px 0 14px;color:#ffffff">${titulo}</h1>
