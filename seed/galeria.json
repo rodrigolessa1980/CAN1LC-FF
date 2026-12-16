@@ -1,5 +1,5 @@
 {
- "versao": "galeria-2026-12-15b",
+ "versao": "galeria-2026-12-16",
  "itens": [
   {
    "nick": "BOLT",
@@ -56,12 +56,6 @@
    "foto": "/assets/galeria/bygod.jpg"
   },
   {
-   "nick": "CARLOS",
-   "classe": "DOG",
-   "legenda": "Competidor fixo",
-   "foto": "/assets/galeria/carlos.jpg"
-  },
-  {
    "nick": "CRISLAN",
    "classe": "DOG",
    "legenda": "Competidor fixo",
@@ -96,6 +90,12 @@
    "classe": "DOG",
    "legenda": "Competidor fixo",
    "foto": "/assets/galeria/tavin.jpg"
+  }
+ ],
+ "remover": [
+  {
+   "nick": "CARLOS",
+   "foto": "/assets/galeria/carlos.jpg"
   }
  ]
 }

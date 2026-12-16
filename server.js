@@ -163,6 +163,10 @@ function applySeeds() {
   }
   // fotos iniciais da galeria (seed/galeria.json), uma vez por versão
   if (SEED_GALERIA && !db.seeds.includes(SEED_GALERIA.versao)) {
+    // fotos retiradas pela administração: some só a foto inicial (não mexe em fotos novas enviadas pelo painel)
+    for (const r of (SEED_GALERIA.remover || [])) {
+      db.galeria = db.galeria.filter(x => !(nickKey(x.nick) === nickKey(r.nick) && x.foto === r.foto));
+    }
     for (const g of SEED_GALERIA.itens) {
       if (db.galeria.some(x => nickKey(x.nick) === nickKey(g.nick))) continue;
       const u = db.users.find(x => nickKey(x.nickname) === nickKey(g.nick));
