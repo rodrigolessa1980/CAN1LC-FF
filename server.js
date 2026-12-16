@@ -167,6 +167,10 @@ function applySeeds() {
     for (const r of (SEED_GALERIA.remover || [])) {
       db.galeria = db.galeria.filter(x => !(nickKey(x.nick) === nickKey(r.nick) && x.foto === r.foto));
     }
+    // banners trocados pela administração: só a foto inicial antiga muda (fotos enviadas pelo painel ficam)
+    for (const r of (SEED_GALERIA.trocar || [])) {
+      for (const x of db.galeria) if (nickKey(x.nick) === nickKey(r.nick) && x.foto === r.de) x.foto = r.para;
+    }
     for (const g of SEED_GALERIA.itens) {
       if (db.galeria.some(x => nickKey(x.nick) === nickKey(g.nick))) continue;
       const u = db.users.find(x => nickKey(x.nickname) === nickKey(g.nick));

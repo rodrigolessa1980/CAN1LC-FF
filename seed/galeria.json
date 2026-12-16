@@ -1,5 +1,5 @@
 {
- "versao": "galeria-2026-12-16b",
+ "versao": "galeria-2026-12-16c",
  "itens": [
   {
    "nick": "BOLT",
@@ -77,7 +77,7 @@
    "nick": "RAFA",
    "classe": "CAT",
    "legenda": "Competidora fixa",
-   "foto": "/assets/galeria/rafa.jpg"
+   "foto": "/assets/galeria/rafa-2.jpg"
   },
   {
    "nick": "PAPAKILL",
@@ -102,6 +102,13 @@
   {
    "nick": "CARLOS",
    "foto": "/assets/galeria/carlos.jpg"
+  }
+ ],
+ "trocar": [
+  {
+   "nick": "RAFA",
+   "de": "/assets/galeria/rafa.jpg",
+   "para": "/assets/galeria/rafa-2.jpg"
   }
  ]
 }
