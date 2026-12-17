@@ -199,6 +199,9 @@ try { SEED_MEMBROS = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed', 'me
 // chave de comparação de nick: sem TAG DOG/CAT, sem acentos, minúsculo
 function nickKey(n) { return String(n || '').toLowerCase().replace(/^(dog|cat)'?s?\s+/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
 let ADMIN_HASH = null;
+const RENOMEAR = [
+  { versao: 'renome-rless-2026-12-17', de: 'Rless', para: 'DOGFather RL' },
+];
 function applySeeds() {
   let changed = false;
   if (!Array.isArray(db.seeds)) db.seeds = [];
@@ -217,7 +220,7 @@ function applySeeds() {
     ADMIN_HASH = ADMIN_HASH || bcrypt.hashSync(ADMIN_PASSWORD, 12);
     db.users.push({
       id: ADMIN_ID,
-      email: ADMIN_EMAIL, nickname: 'Rless', passwordHash: ADMIN_HASH,
+      email: ADMIN_EMAIL, nickname: 'DOGFather RL', passwordHash: ADMIN_HASH,
       classe: 'DOG', funcao: 'Capitão (IGL)', funcoes: ['Capitão (IGL)'], uid: '', dispositivo: '', role: 'admin', status: 'ativo',
       publico: false, createdAt: now(), approvedAt: now()
     });
@@ -242,6 +245,15 @@ function applySeeds() {
     changed = true;
   }
   // fotos iniciais da galeria (seed/galeria.json), uma vez por versão
+  // trocas de nick feitas pela administração: valem no site inteiro (conta, galeria e ranking de honra), uma vez
+  for (const r of RENOMEAR) {
+    if (db.seeds.includes(r.versao)) continue;
+    const k = nickKey(r.de);
+    for (const u of db.users) if (nickKey(u.nickname) === k) u.nickname = r.para;
+    for (const g of db.galeria) if (nickKey(g.nick) === k) g.nick = r.para;
+    for (const w of db.honra || []) for (const e of (w.entradas || [])) if (nickKey(e.nick) === k) e.nick = r.para;
+    db.seeds.push(r.versao); changed = true;
+  }
   // limpa fotos repetidas (mesmo membro e mesma imagem), mantendo a primeira
   { const vist = new Set(), antes = db.galeria.length;
     db.galeria = db.galeria.filter(x => { const k = nickKey(x.nick) + '|' + x.foto; if (vist.has(k)) return false; vist.add(k); return true; });
