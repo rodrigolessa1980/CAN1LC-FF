@@ -1,5 +1,5 @@
 {
- "versao": "galeria-2026-12-16e",
+ "versao": "galeria-2026-12-17",
  "itens": [
   {
    "nick": "BOLT",
@@ -113,7 +113,7 @@
    "nick": "Rless",
    "classe": "DOG",
    "legenda": "Competidor fixo",
-   "foto": "/assets/galeria/rless.jpg"
+   "foto": "/assets/galeria/rless-father.jpg"
   }
  ],
  "remover": [
@@ -127,6 +127,11 @@
    "nick": "RAFA",
    "de": "/assets/galeria/rafa.jpg",
    "para": "/assets/galeria/rafa-2.jpg"
+  },
+  {
+   "nick": "Rless",
+   "de": "/assets/galeria/rless.jpg",
+   "para": "/assets/galeria/rless-father.jpg"
   }
  ]
 }
