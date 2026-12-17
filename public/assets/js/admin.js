@@ -1,3 +1,5 @@
+// Nome com a TAG da classe, sem repetir quando o nick já começa com ela (ex.: DOGfather RL)
+const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(classe || ''); return !classe || nick.startsWith(classe.toUpperCase()) ? nick : classe + ' ' + nick; };
 (async () => {
   const { api, esc, initials, toast, msg, ROLE_LABEL } = window.CAN1L;
   const items = [
@@ -321,7 +323,7 @@
       ctx.drawImage(em, ART.em[0] + 4 + (ew - (ART.h - 4)) / 2, top + 2, ART.h - 4, ART.h - 4); ctx.restore();
       ctx.textBaseline = 'middle'; ctx.shadowColor = 'rgba(160,60,255,.85)'; ctx.shadowBlur = 10;
       // nick
-      const nome = `${e.classe} ${e.nick}`.toUpperCase();
+      const nome = comTag(e.classe, e.nick).toUpperCase();
       ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left'; fit(ctx, nome, ART.nome[1] - ART.nome[0] - 36, 30);
       ctx.fillText(nome, ART.nome[0] + 18, y + 1);
       // coluna A

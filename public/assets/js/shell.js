@@ -97,3 +97,4 @@ window.Shell = (() => {
     .observe(document.documentElement, { childList: true, subtree: true });
   document.addEventListener('DOMContentLoaded', rotular);
 })();
+

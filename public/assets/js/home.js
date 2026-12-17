@@ -1,3 +1,5 @@
+// Nome com a TAG da classe, sem repetir quando o nick já começa com ela (ex.: DOGfather RL)
+const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(classe || ''); return !classe || nick.startsWith(classe.toUpperCase()) ? nick : classe + ' ' + nick; };
 (() => {
   const { api, esc, msg, reveal } = window.CAN1L;
   const FUNCOES = ['Rushador 1 (Entry Fragger)', 'Rushador 2 (Second Fragger)', 'Suporte (Support)', 'Coringa (Flex)', 'Fuzileiro (Rifler)', 'Sniper', 'Flanqueador (Flanker)', 'Capitão (IGL)', 'Batedor (Scout)', 'Âncora (Anchor)', 'Granadeiro (Grenadier)', 'Finalizador (Finisher)', 'Fullgás'];
@@ -36,7 +38,7 @@
     el.innerHTML = list.length ? list.map(g => `
       <button class="gcard ${g.classe === 'CAT' ? 'cat' : 'dog'}" data-g="${esc(g.id)}" aria-label="Ver ${esc(g.nick)}">
         <span class="gimg"><img src="${esc(g.foto)}" alt="${esc(g.nick)}" loading="lazy"></span>
-        <span class="gi"><img class="em" src="${gEm(g.classe)}" alt=""><span><b>${esc(g.classe)} ${esc(g.nick)}</b><small>${esc(g.legenda || g.funcao || 'Membro da CAN1L')}</small></span></span>
+        <span class="gi"><img class="em" src="${gEm(g.classe)}" alt=""><span><b>${esc(comTag(g.classe, g.nick))}</b><small>${esc(g.legenda || g.funcao || 'Membro da CAN1L')}</small></span></span>
       </button>`).join('') : `<div class="empty" style="grid-column:1/-1"><b>${galeria.length ? 'Ninguém nesta categoria' : 'Galeria em breve'}</b>${galeria.length ? '' : 'As fotos da matilha serão publicadas pela administração.'}</div>`;
   }
   api('GET', '/api/public/galeria').then(d => { galeria = d.galeria; renderGaleria(); }).catch(() => { galeria = []; renderGaleria(); });
@@ -49,7 +51,7 @@
     const c = e.target.closest('[data-g]'); if (!c) return;
     const g = galeria.find(x => x.id === c.dataset.g); if (!g) return;
     document.getElementById('galImg').src = g.foto; document.getElementById('galImg').alt = g.nick;
-    document.getElementById('galNick').textContent = `${g.classe} ${g.nick}`;
+    document.getElementById('galNick').textContent = comTag(g.classe, g.nick);
     document.getElementById('galInfo').textContent = g.funcao || '';
     document.getElementById('galLeg').textContent = g.legenda || '';
     gd.showModal();

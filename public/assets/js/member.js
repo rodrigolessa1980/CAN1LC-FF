@@ -1,3 +1,5 @@
+// Nome com a TAG da classe, sem repetir quando o nick já começa com ela (ex.: DOGfather RL)
+const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(classe || ''); return !classe || nick.startsWith(classe.toUpperCase()) ? nick : classe + ' ' + nick; };
 (async () => {
   const { api, esc, initials, toast, msg, ROLE_LABEL, CLASS_LABEL } = window.CAN1L;
   const MESES = ['JAN', 'FEV', 'MAR', 'ABR', 'MAI', 'JUN', 'JUL', 'AGO', 'SET', 'OUT', 'NOV', 'DEZ'];
@@ -48,10 +50,10 @@
         el.innerHTML = `<span style="font:700 2.2rem/1 var(--display);color:#fff">${h.pos}º</span> <span style="margin-left:10px">de ${h.total} na semana de ${sem} · <b style="color:#fff">${Number(h.pontos).toLocaleString('pt-BR')}</b> pontos</span>`;
       } else if (h.semTag) {
         sI.textContent = 'sem TAG no nick';
-        el.innerHTML = `<b style="color:var(--warn)">Você está sem TAG no nick.</b> Troque seu nick no jogo para ${esc(me.classe || 'DOG/CAT')} ${esc(me.nickname)} para participar dos eventos e do ranking.`;
+        el.innerHTML = `<b style="color:var(--warn)">Você está sem TAG no nick.</b> Troque seu nick no jogo para ${esc(me.classe ? comTag(me.classe, me.nickname) : 'DOG/CAT ' + me.nickname)} para participar dos eventos e do ranking.`;
       } else {
         sI.textContent = 'fora da lista desta semana';
-        el.innerHTML = `Seu nick não apareceu na lista da semana de ${sem}. Confira se o seu nick no jogo é <b style="color:#fff">${esc(me.classe || 'DOG/CAT')} ${esc(me.nickname)}</b>, igual ao cadastro do site.`;
+        el.innerHTML = `Seu nick não apareceu na lista da semana de ${sem}. Confira se o seu nick no jogo é <b style="color:#fff">${esc(me.classe ? comTag(me.classe, me.nickname) : 'DOG/CAT ' + me.nickname)}</b>, igual ao cadastro do site.`;
       }
     }).catch(() => {});
 

@@ -201,6 +201,7 @@ function nickKey(n) { return String(n || '').toLowerCase().replace(/^(dog|cat)'?
 let ADMIN_HASH = null;
 const RENOMEAR = [
   { versao: 'renome-rless-2026-12-17', de: 'Rless', para: 'DOGFather RL' },
+  { versao: 'renome-dogfather-2026-12-17b', de: 'DOGFather RL', para: 'DOGfather RL' },
 ];
 function applySeeds() {
   let changed = false;
@@ -220,7 +221,7 @@ function applySeeds() {
     ADMIN_HASH = ADMIN_HASH || bcrypt.hashSync(ADMIN_PASSWORD, 12);
     db.users.push({
       id: ADMIN_ID,
-      email: ADMIN_EMAIL, nickname: 'DOGFather RL', passwordHash: ADMIN_HASH,
+      email: ADMIN_EMAIL, nickname: 'DOGfather RL', passwordHash: ADMIN_HASH,
       classe: 'DOG', funcao: 'Capitão (IGL)', funcoes: ['Capitão (IGL)'], uid: '', dispositivo: '', role: 'admin', status: 'ativo',
       publico: false, createdAt: now(), approvedAt: now()
     });
@@ -372,7 +373,10 @@ function parseHonra(text) {
     const nome = m[1].replace(/\s+/g, ' ').trim().slice(0, 40);
     if (!Number.isFinite(pontos) || !nome) { ignoradas.push(line.slice(0, 120)); continue; }
     const tag = nome.match(/^(DOG|CAT)'?S?\s+(.+)$/i);
+    // nick que já começa com a TAG colada (ex.: DOGfather RL) e é de um membro cadastrado: conta como com TAG
+    const colado = !tag && /^(dog|cat)/i.test(nome) ? db.users.find(u => nickKey(u.nickname) === nickKey(nome) && /^(DOG|CAT)/.test(u.nickname)) : null;
     if (tag) entradas.push({ nick: tag[2].trim(), classe: tag[1].toUpperCase(), pontos });
+    else if (colado) entradas.push({ nick: colado.nickname, classe: colado.classe || nome.slice(0, 3).toUpperCase(), pontos });
     else semTag.push({ nick: nome, pontos });
   }
   entradas.sort((a, b) => b.pontos - a.pontos || a.nick.localeCompare(b.nick));
