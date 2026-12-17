@@ -631,3 +631,15 @@ img, video, iframe { max-width: 100%; }
   .wrap { width: min(1440px, 100% - 96px); }
   .gallery { max-width: 1320px; }
 }
+
+/* Lista de DOGs e CATs: quadros todos iguais (mesma altura, nome e etiquetas sempre no mesmo lugar) */
+.klass-list li, .klass-list li:has(.ps i) { display: flex; flex-direction: column; justify-content: flex-start; gap: 6px; height: 80px; box-sizing: border-box; padding: 12px 12px 0 28px; position: relative; }
+.klass-list li::before, .klass-list li:has(.ps i)::before { position: absolute; left: 12px; top: 18px; margin: 0; }
+.klass-list li .nk, .klass-list li .ps { flex-shrink: 0; }
+.klass-list li { text-align: left; align-items: stretch; } .klass-list li .ps { justify-content: flex-start; }
+.klass-list li .nk { display: block; line-height: 18px; }
+.klass-list li .ps { display: flex; flex-wrap: wrap; align-content: flex-start; gap: 4px; max-height: 42px; overflow: hidden; min-width: 0; }
+.klass-list li .ps em { flex: none; font-size: 8.5px; line-height: 11px; padding: 3px 5px; letter-spacing: .05em; }
+.klass-list li .ps em.mais { color: var(--muted); border-color: var(--line); background: transparent; }
+.klass-list li .ps i { display: none; }
+@media (max-width: 760px) { .klass-list li, .klass-list li:has(.ps i) { height: 80px; padding: 12px 10px 0 25px; } .klass-list li::before { left: 10px; top: 18px; } }

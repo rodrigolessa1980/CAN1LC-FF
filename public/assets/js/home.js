@@ -27,7 +27,24 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
     for (const c of ['DOG', 'CAT'])
       document.getElementById('lista' + c).innerHTML = d.membros.filter(m => m.classe === c)
         .map(m => `<li><span class="nk">${esc(m.nickname)}</span><span class="ps">${(m.etiquetas || []).length ? m.etiquetas.map(t => `<em>${esc(fem(t, c))}</em>`).join('') : '<i>—</i>'}</span></li>`).join('');
+    encaixaEtiquetas();
   }).catch(() => {});
+  // no máximo 2 linhas de etiquetas por quadro; o que não couber vira "+N"
+  function encaixaEtiquetas() {
+    document.querySelectorAll('.klass-list .ps').forEach(ps => {
+      ps.querySelectorAll('em.mais').forEach(e => e.remove());
+      const tags = [...ps.querySelectorAll('em')]; tags.forEach(e => { e.hidden = false; });
+      const fora = () => tags.filter(e => !e.hidden && e.offsetTop + e.offsetHeight > ps.offsetTop + ps.clientHeight + 1);
+      if (!fora().length) return;
+      const mais = document.createElement('em'); mais.className = 'mais'; ps.appendChild(mais);
+      for (let i = tags.length - 1; i >= 0 && (fora().length || mais.offsetTop + mais.offsetHeight > ps.offsetTop + ps.clientHeight + 1); i--) {
+        tags[i].hidden = true; mais.textContent = '+' + tags.filter(e => e.hidden).length;
+        mais.title = tags.filter(e => e.hidden).map(e => e.textContent).join(', ');
+      }
+    });
+  }
+  let encTimer; addEventListener('resize', () => { clearTimeout(encTimer); encTimer = setTimeout(encaixaEtiquetas, 150); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(encaixaEtiquetas);
 
   // galeria de membros (gerenciada pela administração)
   let galeria = [], gFiltro = '';
