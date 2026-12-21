@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/style.css?v=r9">
+  <link rel="stylesheet" href="/assets/css/style.css?v=r10">
 </head>
 <body>
 
@@ -24,6 +24,7 @@
     <nav class="nav-links" id="navLinks" aria-label="Seções">
       <a href="#matilha">Matilha</a>
       <a href="#galeria">Galeria</a>
+      <a href="#jogadas">Jogadas</a>
       <a href="#arena">Arena</a>
       <a href="#ranking">Ranking</a>
       <a href="#tv">CAN1L TV</a>
@@ -104,6 +105,19 @@
     <img id="galImg" alt="">
     <div class="gal-cap"><b id="galNick"></b><span id="galInfo"></span><p id="galLeg"></p></div>
   </dialog>
+
+  <!-- JOGADAS DA MATILHA -->
+  <section class="section" id="jogadas">
+    <span class="num-bg" aria-hidden="true">▶</span>
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div><span class="kicker">Jogadas da matilha</span><h2 class="display">As melhores<br><span class="metal">jogadas.</span></h2></div>
+        <p class="lead">Os lances que os próprios DOGs e CATs escolheram mostrar. Os mais recentes aparecem primeiro.</p>
+      </div>
+      <div class="jg-grid reveal" id="jgHome"><div class="empty" style="grid-column:1/-1"><b>Carregando jogadas…</b></div></div>
+      <div class="jg-home-ft reveal"><button type="button" class="btn ghost sm" id="jgMais" hidden>Ver mais jogadas</button><a href="/membros#jogadas" class="btn sm">É da matilha? Poste a sua <span class="arrow">→</span></a></div>
+    </div>
+  </section>
 
   <!-- MATILHA -->
   <section class="section" id="matilha">
@@ -353,7 +367,7 @@
         <p class="slogan metal">A matilha não recua.</p>
       </div>
       <div><h4>Portal</h4><a href="#matilha">Matilha</a><a href="#arena">Arena</a><a href="#ranking">Ranking</a><a href="#tv">CAN1L TV</a><a href="#store">Store</a></div>
-      <div><h4>Membros</h4><a href="/entrar">Entrar</a><a href="#galeria">Galeria</a><a href="#recrutamento">Recrutamento</a><a href="#parceiros">Seja parceiro</a></div>
+      <div><h4>Membros</h4><a href="/entrar">Entrar</a><a href="#galeria">Galeria</a><a href="#jogadas">Jogadas da matilha</a><a href="#recrutamento">Recrutamento</a><a href="#parceiros">Seja parceiro</a></div>
     </div>
     <div class="legal">
       <span>© <span id="year">2026</span> CAN1L eSports. Todos os direitos reservados.</span>
@@ -363,6 +377,6 @@
 </footer>
 
 <script src="/assets/js/common.js"></script>
-<script src="/assets/js/home.js?v=r3"></script>
+<script src="/assets/js/home.js?v=r4"></script>
 </body>
 </html>

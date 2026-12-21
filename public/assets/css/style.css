@@ -718,3 +718,6 @@ img, video, iframe { max-width: 100%; }
 .mine-acts { display: flex; gap: 8px; }
 @media (max-width: 1000px) { .mine-row { grid-template-columns: 1fr 1fr; } .mine-row .th { grid-column: 1 / -1; max-width: 260px; } .mine-acts { grid-column: 1 / -1; } }
 @media (max-width: 560px) { .mine-row { grid-template-columns: 1fr; } }
+
+.jg-home-ft { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
+span.jg-fire { cursor: default; }

@@ -758,6 +758,14 @@ function lerJogada(b) {
   if (!desc) return { erro: 'Escreva em poucas palavras do que se trata a jogada.' };
   return { videoId: vid, desc, funcao: FUNCOES.includes(b.funcao) ? b.funcao : '' };
 }
+// página principal (pública): jogadas dos membros ativos, da mais nova para a mais antiga
+app.get('/api/public/jogadas', (req, res) => {
+  const lista = (db.jogadas || []).filter(jogadaOk).sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(j => {
+    const u = db.users.find(x => x.id === j.userId);
+    return { id: j.id, videoId: j.videoId, desc: j.desc, funcao: j.funcao, createdAt: j.createdAt, destaque: !!j.destaque, nickname: u.nickname, classe: u.classe || '', fogo: (j.fogo || []).length };
+  });
+  res.json({ jogadas: lista });
+});
 app.get('/api/jogadas', auth, ativo, (req, res) => {
   const lista = (db.jogadas || []).filter(jogadaOk).map(j => jogadaPub(j, req.user))
     .sort((a, b) => (b.destaque - a.destaque) || b.createdAt.localeCompare(a.createdAt));

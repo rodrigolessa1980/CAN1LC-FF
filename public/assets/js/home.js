@@ -58,6 +58,35 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
         <span class="gi"><img class="em" src="${gEm(g.classe)}" alt=""><span><b>${esc(comTag(g.classe, g.nick))}</b><small>${esc(g.legenda || g.funcao || 'Membro da CAN1L')}</small></span></span>
       </button>`).join('') : `<div class="empty" style="grid-column:1/-1"><b>${galeria.length ? 'Ninguém nesta categoria' : 'Galeria em breve'}</b>${galeria.length ? '' : 'As fotos da matilha serão publicadas pela administração.'}</div>`;
   }
+  /* jogadas da matilha (mais recentes primeiro) */
+  (() => {
+    const grid = document.getElementById('jgHome'), mais = document.getElementById('jgMais');
+    if (!grid) return;
+    const POR_VEZ = 8; let todas = [], mostrando = POR_VEZ;
+    const curta = f => String(f || '').replace(/\s*\(.*\)$/, '');
+    const quando = iso => { const d = Math.floor((Date.now() - new Date(iso)) / 86400000); return d <= 0 ? 'hoje' : d === 1 ? 'há 1 dia' : `há ${d} dias`; };
+    const card = j => `<div class="jg">
+        <button type="button" class="jg-th" data-v="${esc(j.videoId)}" style="background-image:url('https://i.ytimg.com/vi/${encodeURIComponent(j.videoId)}/hqdefault.jpg')" aria-label="Assistir jogada de ${esc(j.nickname)}">
+          <span class="jg-play">▶</span>${j.destaque ? '<span class="jg-star">★ Jogada da semana</span>' : ''}</button>
+        <div class="jg-b">
+          <div class="jg-top"><b>${esc(comTag(j.classe, j.nickname))}</b>${j.funcao ? `<span class="tag">${esc(curta(j.funcao))}</span>` : ''}</div>
+          <p>${esc(j.desc)}</p>
+          <div class="jg-ft"><span class="jg-fire" aria-label="${j.fogo} curtidas">🔥 ${j.fogo}</span><small>${quando(j.createdAt)}</small></div>
+        </div></div>`;
+    function render() {
+      grid.innerHTML = todas.length ? todas.slice(0, mostrando).map(card).join('')
+        : '<div class="empty" style="grid-column:1/-1"><b>As jogadas da matilha aparecem aqui</b>Os membros postam seus melhores lances na área de membros.</div>';
+      mais.hidden = todas.length <= mostrando;
+      grid.querySelectorAll('.jg-th').forEach(b => b.onclick = () => {
+        const f = document.createElement('div'); f.className = 'jg-th jg-on';
+        f.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(b.dataset.v)}?autoplay=1&rel=0&modestbranding=1" title="Jogada" allow="autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+        b.replaceWith(f);
+      });
+    }
+    mais.onclick = () => { mostrando += POR_VEZ; render(); };
+    api('GET', '/api/public/jogadas').then(d => { todas = d.jogadas || []; render(); }).catch(() => { todas = []; render(); });
+  })();
+
   api('GET', '/api/public/galeria').then(d => { galeria = d.galeria; renderGaleria(); }).catch(() => { galeria = []; renderGaleria(); });
   document.getElementById('galFiltro').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
