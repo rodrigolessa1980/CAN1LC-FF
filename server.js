@@ -55,7 +55,7 @@ const USE_KV = !USE_SB && !!(KV_URL && KV_TOKEN);
 const USE_REMOTE = USE_SB || USE_KV;
 const STATE_KEY = process.env.STATE_KEY || 'can1l:db';
 const SB_HEADERS = { apikey: SB_KEY, 'Content-Type': 'application/json', ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}) };
-const EMPTY = { users: [], applications: [], agenda: [], attendance: [], progress: [], audit: [], videos: {}, honra: [], galeria: [] };
+const EMPTY = { users: [], applications: [], agenda: [], attendance: [], progress: [], audit: [], videos: {}, aulas: {}, honra: [], galeria: [] };
 // Cada requisição trabalha na SUA cópia do banco (AsyncLocalStorage). Antes, uma variável global era
 // trocada por qualquer outra requisição no meio do caminho (ex.: enquanto o e-mail de confirmação era
 // enviado), e a gravação do primeiro acesso se perdia.
@@ -400,7 +400,8 @@ function parseHonra(text) {
 const normNick = n => String(n || '').toLowerCase().replace(/^(dog|cat)'?s?\s+/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim();
 const isStaff = u => u && u.role === 'admin';
 // trilhas liberadas: ADM e Coach veem todas; membro vê as comuns + as da sua função
-const trilhasDo = u => isStaff(u) ? TRILHAS : TRILHAS.filter(t => t.funcoes.includes('*') || (u.funcoes || []).some(f => t.funcoes.includes(f)));
+// Todas as trilhas ficam abertas para todos os membros (as funções continuam no perfil, só como informação)
+const trilhasDo = () => TRILHAS;
 
 /* ---------- sessão ---------- */
 const COOKIE = 'canil_sess';
@@ -744,7 +745,7 @@ app.get('/api/me/honra', auth, (req, res) => {
 
 app.get('/api/trilhas', auth, ativo, (req, res) => {
   const mine = new Set(db.progress.filter(p => p.userId === req.user.id).map(p => p.moduleId));
-  res.json({ funcao: req.user.funcao, funcoes: req.user.funcoes || [], trilhas: trilhasDo(req.user).map(t => ({ ...t, modulos: t.modulos.map(m => ({ ...m, concluido: mine.has(m.id), video: db.videos[m.id]?.videoId || null })) })) });
+  res.json({ funcao: req.user.funcao, funcoes: req.user.funcoes || [], trilhas: trilhasDo(req.user).map(t => ({ ...t, modulos: t.modulos.map(m => ({ ...m, ...textoAula(m), concluido: mine.has(m.id), video: db.videos[m.id]?.videoId || null })) })) });
 });
 
 app.post('/api/trilhas/progresso', auth, ativo, (req, res) => {
@@ -906,19 +907,36 @@ app.patch('/api/admin/agenda/:id', auth, staff, (req, res) => {
   res.json({ sessao: s });
 });
 
+const textoAula = m => { const a = (db.aulas || {})[m.id] || {}; return { titulo: a.titulo || m.titulo, desc: a.desc || m.desc }; };
 app.get('/api/admin/videos', auth, staff, (req, res) => {
-  res.json({ trilhas: TRILHAS.map(t => ({ id: t.id, titulo: t.titulo, modulos: t.modulos.map(m => ({ id: m.id, titulo: m.titulo, video: db.videos[m.id]?.videoId || null })) })) });
+  res.json({ trilhas: TRILHAS.map(t => ({ id: t.id, titulo: t.titulo, modulos: t.modulos.map(m => ({ id: m.id, ...textoAula(m), tituloPadrao: m.titulo, descPadrao: m.desc, video: db.videos[m.id]?.videoId || null })) })) });
 });
 app.put('/api/admin/videos/:moduleId', auth, staff, (req, res) => {
-  const mid = req.params.moduleId;
-  if (!TRILHAS.some(t => t.modulos.some(m => m.id === mid))) return res.status(404).json({ error: 'Módulo não encontrado.' });
-  const url = str(req.body?.url, 300);
-  if (!url) { delete db.videos[mid]; audit(req.user.id, 'video_remove', mid); save(); return res.json({ video: null }); }
-  const vid = youtubeId(url);
-  if (!vid) return res.status(400).json({ error: 'Link do YouTube inválido. Use youtube.com/watch?v=…, youtu.be/… ou /shorts/…' });
-  db.videos[mid] = { videoId: vid, at: now(), by: req.user.id };
-  audit(req.user.id, 'video_set', mid); save();
-  res.json({ video: vid });
+  const mid = req.params.moduleId, b = req.body || {};
+  const mod = TRILHAS.flatMap(t => t.modulos).find(m => m.id === mid);
+  if (!mod) return res.status(404).json({ error: 'Módulo não encontrado.' });
+  // confere o link antes de salvar qualquer coisa
+  if (b.url !== undefined && str(b.url, 300) && !youtubeId(str(b.url, 300))) return res.status(400).json({ error: 'Link do YouTube inválido. Use youtube.com/watch?v=…, youtu.be/… ou /shorts/…' });
+  // título e descrição digitados pelo ADM (vazio = volta ao texto padrão)
+  if (b.titulo !== undefined || b.desc !== undefined) {
+    db.aulas = db.aulas || {};
+    const a = { ...(db.aulas[mid] || {}) };
+    if (b.titulo !== undefined) { const t = str(b.titulo, 80); if (t && t !== mod.titulo) a.titulo = t; else delete a.titulo; }
+    if (b.desc !== undefined) { const d = str(b.desc, 400); if (d && d !== mod.desc) a.desc = d; else delete a.desc; }
+    if (a.titulo || a.desc) db.aulas[mid] = { ...a, at: now(), by: req.user.id }; else delete db.aulas[mid];
+    audit(req.user.id, 'aula_texto', mid);
+  }
+  if (b.url !== undefined) {
+    const url = str(b.url, 300);
+    if (!url) { if (db.videos[mid]) { delete db.videos[mid]; audit(req.user.id, 'video_remove', mid); } }
+    else {
+      const vid = youtubeId(url);
+      if (!vid) return res.status(400).json({ error: 'Link do YouTube inválido. Use youtube.com/watch?v=…, youtu.be/… ou /shorts/…' });
+      if (db.videos[mid]?.videoId !== vid) { db.videos[mid] = { videoId: vid, at: now(), by: req.user.id }; audit(req.user.id, 'video_set', mid); }
+    }
+  }
+  save();
+  res.json({ video: db.videos[mid]?.videoId || null, ...textoAula(mod) });
 });
 
 /* ---------- Galeria de membros ----------

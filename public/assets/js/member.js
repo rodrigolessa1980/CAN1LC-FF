@@ -162,8 +162,8 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
     const { trilhas, funcoes } = await api('GET', '/api/trilhas');
     if (!openTracks.size && trilhas[0]) openTracks.add(trilhas[0].id);
     document.getElementById('trilhasNota').textContent = staff
-      ? 'Como ADM, você vê todas as trilhas. Cada membro vê apenas as trilhas da sua função.'
-      : (funcoes && funcoes.length ? `Trilhas liberadas para as suas funções (${funcoes.join(', ')}). Assista às aulas e marque cada módulo ao concluí-lo.` : 'Marque suas funções em "Meu perfil" para liberar as trilhas específicas. As trilhas comuns já estão disponíveis.');
+      ? 'Todos os membros têm acesso a todas as trilhas. Os vídeos são editados em Administração → Vídeos das trilhas.'
+      : 'Todas as trilhas estão liberadas para você. Assista às aulas e marque cada módulo ao concluí-lo.';
     const el = document.getElementById('tracks');
     el.innerHTML = trilhas.length ? trilhas.map(t => {
       const n = t.modulos.filter(m => m.concluido).length, p = Math.round(100 * n / t.modulos.length);
@@ -180,7 +180,7 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
             ${m.video ? `<button class="btn sm ghost" data-play="${esc(m.video)}">▶ Assistir aula</button>` : '<span class="tag">Vídeo em breve</span>'}
           </div>`).join('')}
         </div></details>`;
-    }).join('') : '<div class="empty"><b>Nenhuma trilha liberada</b>Fale com a administração para definir sua função.</div>';
+    }).join('') : '<div class="empty"><b>Nenhuma trilha disponível</b>Fale com a administração.</div>';
     el.querySelectorAll('details').forEach(d => d.addEventListener('toggle', () => d.open ? openTracks.add(d.dataset.t) : openTracks.delete(d.dataset.t)));
     el.querySelectorAll('[data-play]').forEach(b => b.addEventListener('click', () => {
       const mod = b.closest('.mod'), next = mod.nextElementSibling;

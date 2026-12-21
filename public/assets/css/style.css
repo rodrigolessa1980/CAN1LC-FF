@@ -643,3 +643,17 @@ img, video, iframe { max-width: 100%; }
 .klass-list li .ps em.mais { color: var(--muted); border-color: var(--line); background: transparent; }
 .klass-list li .ps i { display: none; }
 @media (max-width: 760px) { .klass-list li, .klass-list li:has(.ps i) { height: 80px; padding: 12px 10px 0 25px; } .klass-list li::before { left: 10px; top: 18px; } }
+
+/* Vídeos das trilhas: título, descrição e link de cada aula */
+.vrow { grid-template-columns: 120px minmax(0, 1fr) 250px; align-items: start; }
+.vrow .acts { justify-content: flex-end; }
+.vrow .thumb { margin-top: 22px; }
+.vrow .acts { margin-top: 22px; min-width: 0; }
+.vcampos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 10px 14px; }
+.vcampos label { display: grid; gap: 5px; font: 700 10px/1.2 var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.vcampos label:nth-child(2) { grid-row: span 2; }
+.vcampos label:nth-child(2) textarea { height: 100%; min-height: 86px; }
+.vrow textarea { width: 100%; box-sizing: border-box; resize: vertical; background: rgba(255,255,255,.025); border: 1px solid var(--line-2); border-radius: var(--radius); color: #fff; padding: 10px 12px; font: 500 13.5px/1.45 var(--body); }
+.vrow textarea:focus { outline: none; border-color: var(--red); }
+.vcampos input, .vcampos textarea { letter-spacing: normal; text-transform: none; }
+@media (max-width: 900px) { .vrow { grid-template-columns: 90px 1fr; } .vrow .thumb { margin-top: 0; } .vcampos { grid-column: 1 / -1; grid-template-columns: 1fr; } .vcampos label:nth-child(2) { grid-row: auto; } .vrow .acts { grid-column: 1 / -1; margin-top: 0; } }

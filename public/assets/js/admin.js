@@ -358,20 +358,24 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
       <div class="box"><h3>${esc(t.titulo)} <span class="tag">${t.modulos.filter(m => m.video).length}/${t.modulos.length} com vídeo</span></h3>
         ${t.modulos.map(m => `<div class="vrow" data-id="${esc(m.id)}">
           <div class="thumb" ${thumb(m.video)}>${m.video ? '' : 'sem vídeo'}</div>
-          <b style="color:#fff;font-size:14px">${esc(m.titulo)}</b>
-          <input placeholder="https://youtu.be/…" value="${m.video ? 'https://youtu.be/' + esc(m.video) : ''}">
-          <div class="acts" style="display:flex;gap:8px"><button class="btn sm" data-save>Salvar</button>${m.video ? '<button class="btn sm ghost" data-del>Remover</button>' : ''}</div>
+          <div class="vcampos">
+            <label>Título da aula<input data-f="titulo" maxlength="80" value="${esc(m.titulo)}" placeholder="${esc(m.tituloPadrao)}"></label>
+            <label>Do que se trata o vídeo<textarea data-f="desc" maxlength="400" rows="2" placeholder="${esc(m.descPadrao)}">${esc(m.desc)}</textarea></label>
+            <label>Link do YouTube<input data-f="url" placeholder="https://youtu.be/…" value="${m.video ? 'https://youtu.be/' + esc(m.video) : ''}"></label>
+          </div>
+          <div class="acts" style="display:flex;gap:8px"><button class="btn sm" data-save>Salvar</button>${m.video ? '<button class="btn sm ghost" data-del>Remover vídeo</button>' : ''}</div>
         </div>`).join('')}
       </div>`).join('');
     vList.querySelectorAll('[data-save],[data-del]').forEach(b => b.onclick = async () => {
-      const row = b.closest('.vrow'), url = b.hasAttribute('data-del') ? '' : row.querySelector('input').value;
-      try { await api('PUT', '/api/admin/videos/' + row.dataset.id, { url }); toast(url ? 'Vídeo vinculado ao módulo.' : 'Vídeo removido.'); loadVideos(); }
+      const row = b.closest('.vrow'), f = k => row.querySelector(`[data-f="${k}"]`).value;
+      const body = b.hasAttribute('data-del') ? { url: '' } : { titulo: f('titulo'), desc: f('desc'), url: f('url') };
+      try { await api('PUT', '/api/admin/videos/' + row.dataset.id, body); toast(b.hasAttribute('data-del') ? 'Vídeo removido.' : 'Aula salva.'); loadVideos(); }
       catch (e) { toast(e.message); }
     });
   }
 
   /* ---------- auditoria ---------- */
-  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', honra_publish: 'Publicou Pontos de Honra', honra_delete: 'Excluiu Pontos de Honra', galeria_add: 'Adicionou foto à galeria', aviso_email: 'Enviou aviso por e-mail', perfil_foto: 'Trocou a foto de perfil', galeria_edit: 'Editou foto da galeria', galeria_delete: 'Excluiu foto da galeria', admin_reset_password: 'Redefiniu senha', primeiro_acesso: 'Concluiu o primeiro acesso', email_confirmado: 'Confirmou o e-mail', reset_solicitado: 'Pediu recuperação de senha', senha_redefinida: 'Redefiniu a senha por e-mail', seed_membros: 'Contas da guilda criadas', video_remove: 'Removeu vídeo' };
+  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', honra_publish: 'Publicou Pontos de Honra', honra_delete: 'Excluiu Pontos de Honra', galeria_add: 'Adicionou foto à galeria', aviso_email: 'Enviou aviso por e-mail', perfil_foto: 'Trocou a foto de perfil', galeria_edit: 'Editou foto da galeria', galeria_delete: 'Excluiu foto da galeria', admin_reset_password: 'Redefiniu senha', primeiro_acesso: 'Concluiu o primeiro acesso', email_confirmado: 'Confirmou o e-mail', reset_solicitado: 'Pediu recuperação de senha', senha_redefinida: 'Redefiniu a senha por e-mail', seed_membros: 'Contas da guilda criadas', video_remove: 'Removeu vídeo', aula_texto: 'Editou título/descrição de aula' };
   async function loadAudit() {
     const { eventos } = await api('GET', '/api/admin/auditoria');
     logBody.innerHTML = eventos.map(e => `<tr><td class="muted">${fmt(e.at)}</td><td>${esc(e.actor)}</td><td>${esc(ACT[e.action] || e.action)}${e.detail && typeof e.detail === 'object' ? ` <small class="muted">${esc(Object.entries(e.detail).map(([k, v]) => k + ': ' + v).join(', '))}</small>` : ''}</td><td>${esc(e.target || '')}</td></tr>`).join('');
