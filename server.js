@@ -199,6 +199,9 @@ try { SEED_MEMBROS = JSON.parse(fs.readFileSync(path.join(__dirname, 'seed', 'me
 // chave de comparação de nick: sem TAG DOG/CAT, sem acentos, minúsculo
 function nickKey(n) { return String(n || '').toLowerCase().replace(/^(dog|cat)'?s?\s+/, '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); }
 let ADMIN_HASH = null;
+const DESLIGAR = [
+  { versao: 'desligar-lanyxz-2026-12-21', nick: 'LANYXZ' },
+];
 const RENOMEAR = [
   { versao: 'renome-rless-2026-12-17', de: 'Rless', para: 'DOGFather RL' },
   { versao: 'renome-dogfather-2026-12-17b', de: 'DOGFather RL', para: 'DOGfather RL' },
@@ -253,6 +256,14 @@ function applySeeds() {
     for (const u of db.users) if (nickKey(u.nickname) === k) u.nickname = r.para;
     for (const g of db.galeria) if (nickKey(g.nick) === k) g.nick = r.para;
     for (const w of db.honra || []) for (const e of (w.entradas || [])) if (nickKey(e.nick) === k) e.nick = r.para;
+    db.seeds.push(r.versao); changed = true;
+  }
+  // membros desligados pela administração: perdem o acesso, saem das listas públicas e da galeria (o histórico fica)
+  for (const r of DESLIGAR) {
+    if (db.seeds.includes(r.versao)) continue;
+    const k = nickKey(r.nick);
+    for (const u of db.users) if (nickKey(u.nickname) === k) { u.status = 'desligado'; u.sessionVersion = (u.sessionVersion || 0) + 1; }
+    db.galeria = db.galeria.filter(g => nickKey(g.nick) !== k);
     db.seeds.push(r.versao); changed = true;
   }
   // limpa fotos repetidas (mesmo membro e mesma imagem), mantendo a primeira

@@ -1,5 +1,5 @@
 {
- "versao": "galeria-2026-12-19",
+ "versao": "galeria-2026-12-21",
  "itens": [
   {
    "nick": "BOLT",
@@ -62,12 +62,6 @@
    "foto": "/assets/galeria/crislan.jpg"
   },
   {
-   "nick": "LANYXZ",
-   "classe": "CAT",
-   "legenda": "Competidora fixa",
-   "foto": "/assets/galeria/lanyxz.jpg"
-  },
-  {
    "nick": "LARA",
    "classe": "CAT",
    "legenda": "Competidora fixa",
@@ -126,6 +120,10 @@
   {
    "nick": "CARLOS",
    "foto": "/assets/galeria/carlos.jpg"
+  },
+  {
+   "nick": "LANYXZ",
+   "foto": "/assets/galeria/lanyxz.jpg"
   }
  ],
  "trocar": [
