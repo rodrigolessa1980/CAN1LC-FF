@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/style.css?v=r7">
+  <link rel="stylesheet" href="/assets/css/style.css?v=r8">
 </head>
 <body>
 <div class="mobile-top">
@@ -31,6 +31,13 @@
         <div class="stat"><small>Aguardando aprovação</small><b id="kPend">—</b><span><a href="#membros" class="red">Revisar cadastros →</a></span></div>
         <div class="stat"><small>Candidaturas novas</small><b id="kCand">—</b><span><a href="#candidaturas" class="red">Ver recrutamento →</a></span></div>
         <div class="stat"><small>Treinos futuros</small><b id="kTreinos">—</b><span><a href="#agenda" class="red">Abrir agenda →</a></span></div>
+      </div>
+      <div class="box">
+        <h3>Matilha por função</h3>
+        <p class="muted" style="margin:-6px 0 16px;font-size:13px">Clique num card para ver os membros com essa função.</p>
+        <div class="fcards" id="fCards"></div>
+        <div class="flist-head"><b id="fTitulo">Todos os membros</b><span class="muted" id="fQtd"></span></div>
+        <div class="flist" id="fList"></div>
       </div>
       <div class="box"><h3>Cadastros pendentes</h3><div id="pendList"></div></div>
     </section>
@@ -212,6 +219,6 @@
 
 <script src="/assets/js/common.js"></script>
 <script src="/assets/js/shell.js?v=r1"></script>
-<script src="/assets/js/admin.js?v=r3"></script>
+<script src="/assets/js/admin.js?v=r4"></script>
 </body>
 </html>

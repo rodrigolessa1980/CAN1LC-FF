@@ -23,6 +23,7 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
     const [r] = await Promise.all([api('GET', '/api/admin/resumo'), fetchUsers()]);
     kAtivos.textContent = r.ativos; kDogs.textContent = r.dogs; kCats.textContent = r.cats;
     kPend.textContent = r.pendentes; kCand.textContent = r.candidaturas; kTreinos.textContent = r.treinos;
+    renderFuncoes();
     const pend = users.filter(u => u.status === 'pendente');
     pendList.innerHTML = pend.length ? pend.map(u => `
       <div class="event" style="grid-template-columns:52px 1fr auto">
@@ -32,6 +33,36 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
       </div>`).join('') : '<div class="empty"><b>Nenhum cadastro pendente</b>Novos pedidos de entrada aparecem aqui.</div>';
     pendList.querySelectorAll('[data-approve]').forEach(b => b.onclick = () => setUser(b.dataset.approve, { status: 'ativo' }, 'Membro aprovado.', loadResumo));
     pendList.querySelectorAll('[data-refuse]').forEach(b => b.onclick = () => confirm('Recusar este cadastro?') && setUser(b.dataset.refuse, { status: 'recusado' }, 'Cadastro recusado.', loadResumo));
+  }
+
+  /* cards de função: clique filtra a lista abaixo */
+  const CARDS_FUNCAO = [
+    { id: '', nome: 'Total de membros', sub: 'membros ativos' },
+    { id: 'Rushador 1 (Entry Fragger)', nome: 'Rushador 1', sub: 'Entry Fragger' },
+    { id: 'Rushador 2 (Second Fragger)', nome: 'Rushador 2', sub: 'Second Fragger' },
+    { id: 'Suporte (Support)', nome: 'Suporte', sub: 'Support' },
+    { id: 'Flanqueador (Flanker)', nome: 'Flanqueador', sub: 'Flanker' },
+    { id: 'Fullgás', nome: 'Fullgás', sub: 'agressivo total' }
+  ];
+  let filtroFuncao = '';
+  function renderFuncoes() {
+    const ativos = users.filter(u => u.status === 'ativo');
+    const com = f => f ? ativos.filter(u => (u.funcoes || []).includes(f)) : ativos;
+    fCards.innerHTML = CARDS_FUNCAO.map(c => `
+      <button type="button" class="fcard ${c.id === filtroFuncao ? 'on' : ''}" data-fn="${esc(c.id)}">
+        <small>${esc(c.nome)}</small><b>${com(c.id).length}</b><span>${esc(c.sub)}</span>
+      </button>`).join('');
+    fCards.querySelectorAll('[data-fn]').forEach(b => b.onclick = () => { filtroFuncao = b.dataset.fn; renderFuncoes(); });
+    const card = CARDS_FUNCAO.find(c => c.id === filtroFuncao);
+    const lista = com(filtroFuncao).sort((a, b) => a.classe.localeCompare(b.classe) || a.nickname.localeCompare(b.nickname, 'pt-BR'));
+    fTitulo.textContent = filtroFuncao ? card.nome : 'Todos os membros';
+    fQtd.textContent = lista.length + (lista.length === 1 ? ' membro' : ' membros');
+    fList.innerHTML = lista.length ? lista.map(u => `
+      <div class="fmem">
+        <span class="avatar ${u.classe === 'CAT' ? 'cat' : 'dog'}">${initials(u.nickname)}</span>
+        <div><h4>${esc(comTag(u.classe, u.nickname))}</h4>
+          <p>${(u.funcoes || []).length ? u.funcoes.map(f => `<span class="tag ${f === filtroFuncao ? 'hl' : ''}">${esc(f)}</span>`).join('') : '<span class="muted">Funções não marcadas</span>'}</p></div>
+      </div>`).join('') : '<div class="empty"><b>Ninguém com essa função</b>Os membros marcam as funções em "Meu perfil".</div>';
   }
 
   async function setUser(id, body, ok, reload) {
