@@ -1,232 +1,450 @@
 [
-  {
-    "semana": "2026-12-14",
-    "titulo": "Pontos de Honra",
-    "entradas": [
-      {
-        "nick": "SOL",
-        "classe": "CAT",
-        "pontos": 14456,
-        "pos": 1
-      },
-      {
-        "nick": "CARLOS",
-        "classe": "DOG",
-        "pontos": 12884,
-        "pos": 2
-      },
-      {
-        "nick": "LUA",
-        "classe": "CAT",
-        "pontos": 6974,
-        "pos": 3
-      },
-      {
-        "nick": "BYGOD",
-        "classe": "DOG",
-        "pontos": 6704,
-        "pos": 4
-      },
-      {
-        "nick": "RAFA",
-        "classe": "CAT",
-        "pontos": 6228,
-        "pos": 5
-      },
-      {
-        "nick": "BOLT",
-        "classe": "DOG",
-        "pontos": 5889,
-        "pos": 6
-      },
-      {
-        "nick": "SEMPRE",
-        "classe": "DOG",
-        "pontos": 5312,
-        "pos": 7
-      },
-      {
-        "nick": "LANDER",
-        "classe": "DOG",
-        "pontos": 5196,
-        "pos": 8
-      },
-      {
-        "nick": "DANIXZ",
-        "classe": "CAT",
-        "pontos": 3883,
-        "pos": 9
-      },
-      {
-        "nick": "ARCANJO",
-        "classe": "DOG",
-        "pontos": 3562,
-        "pos": 10
-      },
-      {
-        "nick": "RAINHA",
-        "classe": "CAT",
-        "pontos": 3429,
-        "pos": 11
-      },
-      {
-        "nick": "MARIA",
-        "classe": "CAT",
-        "pontos": 3380,
-        "pos": 12
-      },
-      {
-        "nick": "LANYXZ",
-        "classe": "CAT",
-        "pontos": 3369,
-        "pos": 13
-      },
-      {
-        "nick": "SILVER",
-        "classe": "DOG",
-        "pontos": 2620,
-        "pos": 14
-      },
-      {
-        "nick": "PVZINX",
-        "classe": "DOG",
-        "pontos": 2562,
-        "pos": 15
-      },
-      {
-        "nick": "DEUSA",
-        "classe": "CAT",
-        "pontos": 2449,
-        "pos": 16
-      },
-      {
-        "nick": "RLESS",
-        "classe": "DOG",
-        "pontos": 2429,
-        "pos": 17
-      },
-      {
-        "nick": "PAPAKILL",
-        "classe": "DOG",
-        "pontos": 2074,
-        "pos": 18
-      },
-      {
-        "nick": "GB",
-        "classe": "DOG",
-        "pontos": 1972,
-        "pos": 19
-      },
-      {
-        "nick": "CHEFE",
-        "classe": "DOG",
-        "pontos": 1795,
-        "pos": 20
-      },
-      {
-        "nick": "NEGO",
-        "classe": "DOG",
-        "pontos": 1566,
-        "pos": 21
-      },
-      {
-        "nick": "LARA",
-        "classe": "CAT",
-        "pontos": 1417,
-        "pos": 22
-      },
-      {
-        "nick": "PATOX",
-        "classe": "DOG",
-        "pontos": 1320,
-        "pos": 23
-      },
-      {
-        "nick": "LTX",
-        "classe": "DOG",
-        "pontos": 1220,
-        "pos": 24
-      },
-      {
-        "nick": "OLÍVIA",
-        "classe": "CAT",
-        "pontos": 1191,
-        "pos": 25
-      },
-      {
-        "nick": "SASA",
-        "classe": "CAT",
-        "pontos": 1107,
-        "pos": 26
-      },
-      {
-        "nick": "JF",
-        "classe": "DOG",
-        "pontos": 896,
-        "pos": 27
-      },
-      {
-        "nick": "PEDRIN",
-        "classe": "DOG",
-        "pontos": 890,
-        "pos": 28
-      },
-      {
-        "nick": "WS",
-        "classe": "DOG",
-        "pontos": 834,
-        "pos": 29
-      },
-      {
-        "nick": "SURICATO",
-        "classe": "DOG",
-        "pontos": 754,
-        "pos": 30
-      },
-      {
-        "nick": "PÃO",
-        "classe": "DOG",
-        "pontos": 540,
-        "pos": 31
-      },
-      {
-        "nick": "TAVIN",
-        "classe": "DOG",
-        "pontos": 497,
-        "pos": 32
-      },
-      {
-        "nick": "BLACK",
-        "classe": "DOG",
-        "pontos": 300,
-        "pos": 33
-      },
-      {
-        "nick": "LZIN",
-        "classe": "DOG",
-        "pontos": 100,
-        "pos": 34
-      }
-    ],
-    "semTag": [
-      {
-        "nick": "T4 KIKI",
-        "pontos": 6269
-      },
-      {
-        "nick": "TOP VALÊNCIA",
-        "pontos": 2930
-      },
-      {
-        "nick": "T4 GENIN",
-        "pontos": 2734
-      },
-      {
-        "nick": "IP KAYCK",
-        "pontos": 969
-      }
-    ],
-    "publicadoEm": "2026-12-14T21:00:00.000Z",
-    "by": null
-  }
+ {
+  "semana": "2026-12-14",
+  "titulo": "Pontos de Honra",
+  "entradas": [
+   {
+    "nick": "SOL",
+    "classe": "CAT",
+    "pontos": 14456,
+    "pos": 1
+   },
+   {
+    "nick": "CARLOS",
+    "classe": "DOG",
+    "pontos": 12884,
+    "pos": 2
+   },
+   {
+    "nick": "LUA",
+    "classe": "CAT",
+    "pontos": 6974,
+    "pos": 3
+   },
+   {
+    "nick": "BYGOD",
+    "classe": "DOG",
+    "pontos": 6704,
+    "pos": 4
+   },
+   {
+    "nick": "RAFA",
+    "classe": "CAT",
+    "pontos": 6228,
+    "pos": 5
+   },
+   {
+    "nick": "BOLT",
+    "classe": "DOG",
+    "pontos": 5889,
+    "pos": 6
+   },
+   {
+    "nick": "SEMPRE",
+    "classe": "DOG",
+    "pontos": 5312,
+    "pos": 7
+   },
+   {
+    "nick": "LANDER",
+    "classe": "DOG",
+    "pontos": 5196,
+    "pos": 8
+   },
+   {
+    "nick": "DANIXZ",
+    "classe": "CAT",
+    "pontos": 3883,
+    "pos": 9
+   },
+   {
+    "nick": "ARCANJO",
+    "classe": "DOG",
+    "pontos": 3562,
+    "pos": 10
+   },
+   {
+    "nick": "RAINHA",
+    "classe": "CAT",
+    "pontos": 3429,
+    "pos": 11
+   },
+   {
+    "nick": "MARIA",
+    "classe": "CAT",
+    "pontos": 3380,
+    "pos": 12
+   },
+   {
+    "nick": "LANYXZ",
+    "classe": "CAT",
+    "pontos": 3369,
+    "pos": 13
+   },
+   {
+    "nick": "SILVER",
+    "classe": "DOG",
+    "pontos": 2620,
+    "pos": 14
+   },
+   {
+    "nick": "PVZINX",
+    "classe": "DOG",
+    "pontos": 2562,
+    "pos": 15
+   },
+   {
+    "nick": "DEUSA",
+    "classe": "CAT",
+    "pontos": 2449,
+    "pos": 16
+   },
+   {
+    "nick": "RLESS",
+    "classe": "DOG",
+    "pontos": 2429,
+    "pos": 17
+   },
+   {
+    "nick": "PAPAKILL",
+    "classe": "DOG",
+    "pontos": 2074,
+    "pos": 18
+   },
+   {
+    "nick": "GB",
+    "classe": "DOG",
+    "pontos": 1972,
+    "pos": 19
+   },
+   {
+    "nick": "CHEFE",
+    "classe": "DOG",
+    "pontos": 1795,
+    "pos": 20
+   },
+   {
+    "nick": "NEGO",
+    "classe": "DOG",
+    "pontos": 1566,
+    "pos": 21
+   },
+   {
+    "nick": "LARA",
+    "classe": "CAT",
+    "pontos": 1417,
+    "pos": 22
+   },
+   {
+    "nick": "PATOX",
+    "classe": "DOG",
+    "pontos": 1320,
+    "pos": 23
+   },
+   {
+    "nick": "LTX",
+    "classe": "DOG",
+    "pontos": 1220,
+    "pos": 24
+   },
+   {
+    "nick": "OLÍVIA",
+    "classe": "CAT",
+    "pontos": 1191,
+    "pos": 25
+   },
+   {
+    "nick": "SASA",
+    "classe": "CAT",
+    "pontos": 1107,
+    "pos": 26
+   },
+   {
+    "nick": "JF",
+    "classe": "DOG",
+    "pontos": 896,
+    "pos": 27
+   },
+   {
+    "nick": "PEDRIN",
+    "classe": "DOG",
+    "pontos": 890,
+    "pos": 28
+   },
+   {
+    "nick": "WS",
+    "classe": "DOG",
+    "pontos": 834,
+    "pos": 29
+   },
+   {
+    "nick": "SURICATO",
+    "classe": "DOG",
+    "pontos": 754,
+    "pos": 30
+   },
+   {
+    "nick": "PÃO",
+    "classe": "DOG",
+    "pontos": 540,
+    "pos": 31
+   },
+   {
+    "nick": "TAVIN",
+    "classe": "DOG",
+    "pontos": 497,
+    "pos": 32
+   },
+   {
+    "nick": "BLACK",
+    "classe": "DOG",
+    "pontos": 300,
+    "pos": 33
+   },
+   {
+    "nick": "LZIN",
+    "classe": "DOG",
+    "pontos": 100,
+    "pos": 34
+   }
+  ],
+  "semTag": [
+   {
+    "nick": "T4 KIKI",
+    "pontos": 6269
+   },
+   {
+    "nick": "TOP VALÊNCIA",
+    "pontos": 2930
+   },
+   {
+    "nick": "T4 GENIN",
+    "pontos": 2734
+   },
+   {
+    "nick": "IP KAYCK",
+    "pontos": 969
+   }
+  ],
+  "publicadoEm": "2026-12-14T21:00:00.000Z",
+  "by": null
+ },
+ {
+  "semana": "2026-12-21",
+  "titulo": "Pontos de Honra",
+  "entradas": [
+   {
+    "nick": "CARLOS",
+    "classe": "DOG",
+    "pontos": 23204,
+    "pos": 1
+   },
+   {
+    "nick": "SOL",
+    "classe": "CAT",
+    "pontos": 22456,
+    "pos": 2
+   },
+   {
+    "nick": "CRISLAN",
+    "classe": "DOG",
+    "pontos": 19019,
+    "pos": 3
+   },
+   {
+    "nick": "BYGOD",
+    "classe": "DOG",
+    "pontos": 13704,
+    "pos": 4
+   },
+   {
+    "nick": "RAFA",
+    "classe": "CAT",
+    "pontos": 13523,
+    "pos": 5
+   },
+   {
+    "nick": "DEUSA",
+    "classe": "CAT",
+    "pontos": 10711,
+    "pos": 6
+   },
+   {
+    "nick": "OLÍVIA",
+    "classe": "CAT",
+    "pontos": 8960,
+    "pos": 7
+   },
+   {
+    "nick": "LUA",
+    "classe": "CAT",
+    "pontos": 8057,
+    "pos": 8
+   },
+   {
+    "nick": "DOGfather RL",
+    "classe": "DOG",
+    "pontos": 7429,
+    "pos": 9
+   },
+   {
+    "nick": "SEMPRE",
+    "classe": "DOG",
+    "pontos": 7224,
+    "pos": 10
+   },
+   {
+    "nick": "BOLT",
+    "classe": "DOG",
+    "pontos": 6425,
+    "pos": 11
+   },
+   {
+    "nick": "LARA",
+    "classe": "CAT",
+    "pontos": 6417,
+    "pos": 12
+   },
+   {
+    "nick": "SURICATO",
+    "classe": "DOG",
+    "pontos": 5948,
+    "pos": 13
+   },
+   {
+    "nick": "LANDER",
+    "classe": "DOG",
+    "pontos": 5324,
+    "pos": 14
+   },
+   {
+    "nick": "ARCANJO",
+    "classe": "DOG",
+    "pontos": 5243,
+    "pos": 15
+   },
+   {
+    "nick": "MARIA",
+    "classe": "CAT",
+    "pontos": 4934,
+    "pos": 16
+   },
+   {
+    "nick": "TRANS",
+    "classe": "CAT",
+    "pontos": 4878,
+    "pos": 17
+   },
+   {
+    "nick": "SONECA",
+    "classe": "DOG",
+    "pontos": 4728,
+    "pos": 18
+   },
+   {
+    "nick": "PVZINX",
+    "classe": "DOG",
+    "pontos": 4254,
+    "pos": 19
+   },
+   {
+    "nick": "SILVER",
+    "classe": "DOG",
+    "pontos": 3794,
+    "pos": 20
+   },
+   {
+    "nick": "PAPAKILL",
+    "classe": "DOG",
+    "pontos": 3420,
+    "pos": 21
+   },
+   {
+    "nick": "NESCAU",
+    "classe": "DOG",
+    "pontos": 3108,
+    "pos": 22
+   },
+   {
+    "nick": "GB",
+    "classe": "DOG",
+    "pontos": 2628,
+    "pos": 23
+   },
+   {
+    "nick": "LTX",
+    "classe": "DOG",
+    "pontos": 1924,
+    "pos": 24
+   },
+   {
+    "nick": "NEGO",
+    "classe": "DOG",
+    "pontos": 1846,
+    "pos": 25
+   },
+   {
+    "nick": "SASA",
+    "classe": "CAT",
+    "pontos": 1824,
+    "pos": 26
+   },
+   {
+    "nick": "JF",
+    "classe": "DOG",
+    "pontos": 1246,
+    "pos": 27
+   },
+   {
+    "nick": "PEDRIN",
+    "classe": "DOG",
+    "pontos": 1100,
+    "pos": 28
+   },
+   {
+    "nick": "WS",
+    "classe": "DOG",
+    "pontos": 1002,
+    "pos": 29
+   },
+   {
+    "nick": "PÃO",
+    "classe": "DOG",
+    "pontos": 924,
+    "pos": 30
+   },
+   {
+    "nick": "TAVIN",
+    "classe": "DOG",
+    "pontos": 882,
+    "pos": 31
+   },
+   {
+    "nick": "LZIN",
+    "classe": "DOG",
+    "pontos": 424,
+    "pos": 32
+   }
+  ],
+  "semTag": [
+   {
+    "nick": "T4 KIKI",
+    "pontos": 6269
+   },
+   {
+    "nick": "TOP VALÊNCIA",
+    "pontos": 2930
+   },
+   {
+    "nick": "T4 GENIN",
+    "pontos": 2734
+   },
+   {
+    "nick": "IP KAYCK",
+    "pontos": 969
+   }
+  ],
+  "publicadoEm": "2026-12-21T14:20:00.000Z",
+  "by": null
+ }
 ]
