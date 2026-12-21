@@ -1,5 +1,5 @@
 {
- "versao": "galeria-2026-12-21",
+ "versao": "galeria-2026-12-21b",
  "itens": [
   {
    "nick": "BOLT",
@@ -114,6 +114,12 @@
    "classe": "DOG",
    "legenda": "Competidor fixo",
    "foto": "/assets/galeria/pvzinx.jpg"
+  },
+  {
+   "nick": "SONECA",
+   "classe": "DOG",
+   "legenda": "Competidor fixo",
+   "foto": "/assets/galeria/soneca.jpg"
   }
  ],
  "remover": [
