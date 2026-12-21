@@ -55,7 +55,7 @@ const USE_KV = !USE_SB && !!(KV_URL && KV_TOKEN);
 const USE_REMOTE = USE_SB || USE_KV;
 const STATE_KEY = process.env.STATE_KEY || 'can1l:db';
 const SB_HEADERS = { apikey: SB_KEY, 'Content-Type': 'application/json', ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}) };
-const EMPTY = { users: [], applications: [], agenda: [], attendance: [], progress: [], audit: [], videos: {}, aulas: {}, honra: [], galeria: [] };
+const EMPTY = { users: [], applications: [], agenda: [], attendance: [], progress: [], audit: [], videos: {}, aulas: {}, honra: [], galeria: [], jogadas: [] };
 // Cada requisição trabalha na SUA cópia do banco (AsyncLocalStorage). Antes, uma variável global era
 // trocada por qualquer outra requisição no meio do caminho (ex.: enquanto o e-mail de confirmação era
 // enviado), e a gravação do primeiro acesso se perdia.
@@ -741,6 +741,67 @@ app.get('/api/me/honra', auth, (req, res) => {
   const e = w.entradas.find(x => normNick(x.nick) === normNick(req.user.nickname));
   const t = w.semTag.find(x => normNick(x.nick) === normNick(req.user.nickname));
   res.json({ honra: { semana: w.semana, titulo: w.titulo, total: w.entradas.length, pos: e?.pos || null, pontos: e?.pontos ?? t?.pontos ?? null, semTag: !!t } });
+});
+
+/* ---------- Jogadas da matilha: cada membro posta até 3 vídeos do YouTube ---------- */
+const MAX_JOGADAS = 3;
+const jogadaPub = (j, me) => {
+  const u = db.users.find(x => x.id === j.userId);
+  return { id: j.id, videoId: j.videoId, desc: j.desc, funcao: j.funcao, createdAt: j.createdAt, destaque: !!j.destaque,
+    nickname: u?.nickname || '—', classe: u?.classe || '', fogo: (j.fogo || []).length, curti: (j.fogo || []).includes(me.id), minha: j.userId === me.id };
+};
+const jogadaOk = j => db.users.some(u => u.id === j.userId && u.status === 'ativo');
+function lerJogada(b) {
+  const vid = youtubeId(str(b.url, 300));
+  if (!vid) return { erro: 'Cole um link do YouTube válido (youtube.com/watch?v=…, youtu.be/… ou /shorts/…).' };
+  const desc = str(b.desc, 140);
+  if (!desc) return { erro: 'Escreva em poucas palavras do que se trata a jogada.' };
+  return { videoId: vid, desc, funcao: FUNCOES.includes(b.funcao) ? b.funcao : '' };
+}
+app.get('/api/jogadas', auth, ativo, (req, res) => {
+  const lista = (db.jogadas || []).filter(jogadaOk).map(j => jogadaPub(j, req.user))
+    .sort((a, b) => (b.destaque - a.destaque) || b.createdAt.localeCompare(a.createdAt));
+  res.json({ jogadas: lista, funcoes: FUNCOES, max: MAX_JOGADAS });
+});
+app.post('/api/jogadas', auth, ativo, (req, res) => {
+  db.jogadas = db.jogadas || [];
+  if (db.jogadas.filter(j => j.userId === req.user.id).length >= MAX_JOGADAS) return res.status(400).json({ error: `Você já postou ${MAX_JOGADAS} jogadas. Remova uma para postar outra.` });
+  const d = lerJogada(req.body || {}); if (d.erro) return res.status(400).json({ error: d.erro });
+  if (db.jogadas.some(j => j.userId === req.user.id && j.videoId === d.videoId)) return res.status(400).json({ error: 'Você já postou esse vídeo.' });
+  const j = { id: id(), userId: req.user.id, ...d, createdAt: now(), fogo: [] };
+  db.jogadas.push(j); save(); res.json({ jogada: jogadaPub(j, req.user) });
+});
+app.put('/api/jogadas/:id', auth, ativo, (req, res) => {
+  const j = (db.jogadas || []).find(x => x.id === req.params.id);
+  if (!j || j.userId !== req.user.id) return res.status(404).json({ error: 'Jogada não encontrada.' });
+  const d = lerJogada(req.body || {}); if (d.erro) return res.status(400).json({ error: d.erro });
+  if (d.videoId !== j.videoId) j.fogo = [];
+  Object.assign(j, d, { editedAt: now() }); save(); res.json({ jogada: jogadaPub(j, req.user) });
+});
+app.delete('/api/jogadas/:id', auth, ativo, (req, res) => {
+  const i = (db.jogadas || []).findIndex(x => x.id === req.params.id);
+  if (i < 0) return res.status(404).json({ error: 'Jogada não encontrada.' });
+  const j = db.jogadas[i];
+  if (j.userId !== req.user.id && !isStaff(req.user)) return res.status(403).json({ error: 'Só o autor ou a administração pode remover.' });
+  if (j.userId !== req.user.id) audit(req.user.id, 'jogada_remove', db.users.find(u => u.id === j.userId)?.nickname || '', j.desc);
+  db.jogadas.splice(i, 1); save(); res.json({ ok: true });
+});
+app.post('/api/jogadas/:id/fogo', auth, ativo, (req, res) => {
+  const j = (db.jogadas || []).find(x => x.id === req.params.id);
+  if (!j) return res.status(404).json({ error: 'Jogada não encontrada.' });
+  if (j.userId === req.user.id) return res.status(400).json({ error: 'Não dá para curtir a própria jogada.' });
+  j.fogo = j.fogo || [];
+  const k = j.fogo.indexOf(req.user.id);
+  if (k >= 0) j.fogo.splice(k, 1); else j.fogo.push(req.user.id);
+  save(); res.json({ fogo: j.fogo.length, curti: k < 0 });
+});
+app.post('/api/jogadas/:id/destaque', auth, staff, (req, res) => {
+  const j = (db.jogadas || []).find(x => x.id === req.params.id);
+  if (!j) return res.status(404).json({ error: 'Jogada não encontrada.' });
+  const virar = !j.destaque;
+  db.jogadas.forEach(x => { if (x.destaque) delete x.destaque; });
+  if (virar) { j.destaque = true; audit(req.user.id, 'jogada_destaque', db.users.find(u => u.id === j.userId)?.nickname || '', j.desc); }
+  save(); res.json({ destaque: virar });
 });
 
 app.get('/api/trilhas', auth, ativo, (req, res) => {

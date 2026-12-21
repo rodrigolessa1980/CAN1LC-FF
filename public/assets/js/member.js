@@ -9,9 +9,9 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
 
   // Membro: Área do membro, Vídeos das trilhas, Ver site, Sair. ADM: tudo.
   const itemsFor = (me, staff) => staff
-    ? [{ id: 'painel', label: 'Área do membro', icon: 'painel' }, { id: 'perfil', label: 'Meu perfil', icon: 'perfil' }, { id: 'trilhas', label: 'Vídeos das trilhas', icon: 'video' },
+    ? [{ id: 'painel', label: 'Área do membro', icon: 'painel' }, { id: 'perfil', label: 'Meu perfil', icon: 'perfil' }, { id: 'trilhas', label: 'Vídeos das trilhas', icon: 'video' }, { id: 'jogadas', label: 'Jogadas da matilha', icon: 'jogadas' },
        { id: 'agenda', label: 'Agenda' }, { id: 'rotina', label: 'Rotina semanal' }, { id: 'matilha', label: 'Matilha' }]
-    : [{ id: 'painel', label: 'Área do membro', icon: 'painel' }, { id: 'perfil', label: 'Meu perfil', icon: 'perfil' }, { id: 'trilhas', label: 'Vídeos das trilhas', icon: 'video' }];
+    : [{ id: 'painel', label: 'Área do membro', icon: 'painel' }, { id: 'perfil', label: 'Meu perfil', icon: 'perfil' }, { id: 'trilhas', label: 'Vídeos das trilhas', icon: 'video' }, { id: 'jogadas', label: 'Jogadas da matilha', icon: 'jogadas' }];
 
   const fem = (t, c) => c === 'CAT' ? ({ Competidor: 'Competidora', 'Criador de conteúdo': 'Criadora de conteúdo' }[t] || t) : t;
   let pending = false;
@@ -19,7 +19,7 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
     page: 'membros', items: itemsFor,
     onView: v => {
       if (pending) { document.querySelectorAll('.view').forEach(el => el.classList.toggle('on', el.id === 'v-pendente')); return; }
-      ({ painel: loadPainel, perfil: loadPerfil, trilhas: loadTrilhas, agenda: loadAgenda, matilha: loadMatilha })[v]?.();
+      ({ painel: loadPainel, perfil: loadPerfil, trilhas: loadTrilhas, jogadas: loadJogadas, agenda: loadAgenda, matilha: loadMatilha })[v]?.();
     }
   });
   if (!shell) return;
@@ -37,6 +37,7 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
   /* ---------- área do membro (painel) ---------- */
   async function loadPainel() {
     document.getElementById('hello').textContent = 'Olá, ' + me.nickname;
+    loadRecentes();
     document.getElementById('sClasse').textContent = me.classe || '—';
     document.getElementById('sFuncao').textContent = me.funcao || '';
     if (me.classe) { const em = document.getElementById('sEmblem'); em.src = emblem(me.classe); em.alt = 'Emblema ' + me.classe; em.hidden = false; }
@@ -93,6 +94,7 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
     document.getElementById('pfDel').hidden = !perfil.foto;
   }
   async function loadPerfil() {
+    loadMinhas();
     const d = await api('GET', '/api/me');
     me = d.user; perfil = d.perfil; ETIQ = d.etiquetas || []; MAXE = d.maxEtiquetas || 4; FUNC = d.funcoes || []; MAXF = d.maxFuncoes || 5;
     document.getElementById('pf-nick').value = me.nickname;
@@ -193,6 +195,107 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
       try { await api('POST', '/api/trilhas/progresso', { moduleId: cb.dataset.m, concluido: cb.checked }); loadTrilhas(); }
       catch (e) { toast(e.message); cb.checked = !cb.checked; }
     }));
+  }
+
+  /* ---------- jogadas da matilha ---------- */
+  const FILTROS_JG = [['', 'Todos'], ['Rushador 1 (Entry Fragger)', 'Rushador 1'], ['Rushador 2 (Second Fragger)', 'Rushador 2'], ['Suporte (Support)', 'Suporte'], ['Flanqueador (Flanker)', 'Flanqueador'], ['Fullgás', 'Fullgás'], ['🔥', '🔥 Mais curtidas']];
+  const curta = f => String(f || '').replace(/\s*\(.*\)$/, '');
+  const thumb = v => `https://i.ytimg.com/vi/${encodeURIComponent(v)}/hqdefault.jpg`;
+  const quando = iso => { const d = Math.floor((Date.now() - new Date(iso)) / 86400000); return d <= 0 ? 'hoje' : d === 1 ? 'há 1 dia' : `há ${d} dias`; };
+  let jgCache = { jogadas: [], funcoes: [], max: 3 }, jgFiltro = '';
+  async function fetchJogadas() { jgCache = await api('GET', '/api/jogadas'); return jgCache; }
+
+  function cardJogada(j, opt = {}) {
+    return `<div class="jg" data-j="${esc(j.id)}">
+      <button type="button" class="jg-th" data-v="${esc(j.videoId)}" style="background-image:url('${thumb(j.videoId)}')" aria-label="Assistir jogada de ${esc(j.nickname)}">
+        <span class="jg-play">▶</span>${j.destaque && !opt.semSelo ? '<span class="jg-star">★ Jogada da semana</span>' : ''}</button>
+      <div class="jg-b">
+        <div class="jg-top"><b>${esc(comTag(j.classe, j.nickname))}</b>${j.funcao ? `<span class="tag">${esc(curta(j.funcao))}</span>` : ''}</div>
+        <p>${esc(j.desc)}</p>
+        <div class="jg-ft">
+          <button type="button" class="jg-fire ${j.curti ? 'on' : ''}" data-fogo="${esc(j.id)}" ${j.minha ? 'disabled title="Sua jogada"' : 'title="Curtir"'}>🔥 <span>${j.fogo}</span></button>
+          <small>${quando(j.createdAt)}</small>
+        </div>
+        ${staff && !opt.semAdm ? `<div class="jg-adm"><button type="button" data-dest="${esc(j.id)}">${j.destaque ? '★ Tirar destaque' : '☆ Jogada da semana'}</button><button type="button" data-del="${esc(j.id)}">Remover</button></div>` : ''}
+      </div></div>`;
+  }
+  function ligarCards(root, recarregar) {
+    root.querySelectorAll('.jg-th').forEach(b => b.onclick = () => {
+      const f = document.createElement('div'); f.className = 'jg-th jg-on';
+      f.innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(b.dataset.v)}?autoplay=1&rel=0&modestbranding=1" title="Jogada" allow="autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
+      b.replaceWith(f);
+    });
+    root.querySelectorAll('[data-fogo]').forEach(b => b.onclick = async () => {
+      try { const r = await api('POST', `/api/jogadas/${b.dataset.fogo}/fogo`, {}); b.classList.toggle('on', r.curti); b.querySelector('span').textContent = r.fogo;
+        const j = jgCache.jogadas.find(x => x.id === b.dataset.fogo); if (j) { j.fogo = r.fogo; j.curti = r.curti; } }
+      catch (e) { toast(e.message); }
+    });
+    root.querySelectorAll('[data-dest]').forEach(b => b.onclick = async () => {
+      try { const r = await api('POST', `/api/jogadas/${b.dataset.dest}/destaque`, {}); toast(r.destaque ? 'Marcada como Jogada da semana.' : 'Destaque removido.'); recarregar(); } catch (e) { toast(e.message); }
+    });
+    root.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+      if (!confirm('Remover esta jogada da página?')) return;
+      try { await api('DELETE', '/api/jogadas/' + b.dataset.del, {}); toast('Jogada removida.'); recarregar(); } catch (e) { toast(e.message); }
+    });
+  }
+
+  async function loadJogadas() {
+    await fetchJogadas();
+    const filt = document.getElementById('jgFiltro');
+    filt.innerHTML = FILTROS_JG.map(([k, l]) => `<button type="button" class="${k === jgFiltro ? 'on' : ''}" data-f="${esc(k)}">${esc(l)}</button>`).join('');
+    filt.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { jgFiltro = b.dataset.f; loadJogadas(); });
+    let lista = jgCache.jogadas;
+    if (jgFiltro === '🔥') lista = [...lista].sort((a, b) => b.fogo - a.fogo || b.createdAt.localeCompare(a.createdAt));
+    else if (jgFiltro) lista = lista.filter(j => j.funcao === jgFiltro);
+    const grid = document.getElementById('jgGrid');
+    grid.innerHTML = lista.length ? lista.map(j => cardJogada(j)).join('')
+      : `<div class="empty" style="grid-column:1/-1"><b>${jgFiltro ? 'Nenhuma jogada nessa função ainda' : 'Nenhuma jogada postada ainda'}</b>Seja o primeiro: clique em "Postar minha jogada" e cole o link do YouTube.</div>`;
+    ligarCards(grid, loadJogadas);
+  }
+  document.getElementById('jgPostar').addEventListener('click', () => { irParaMinhas = true; });
+  let irParaMinhas = false;
+
+  async function loadRecentes() {
+    const box = document.getElementById('jgRecentes');
+    try { await fetchJogadas(); } catch { return; }
+    const rec = [...jgCache.jogadas].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 4);
+    box.innerHTML = rec.length ? `<div class="jg-grid jg-4">${rec.map(j => cardJogada(j, { semSelo: true, semAdm: true })).join('')}</div>`
+      : `<div class="empty"><b>Nenhuma jogada postada ainda</b>Mostre sua melhor jogada para a matilha: <a href="#perfil" class="red" data-ir-minhas>postar agora →</a></div>`;
+    box.querySelector('[data-ir-minhas]')?.addEventListener('click', () => { irParaMinhas = true; });
+    ligarCards(box, loadRecentes);
+  }
+
+  async function loadMinhas() {
+    const el = document.getElementById('mjLista');
+    try { await fetchJogadas(); } catch { return; }
+    const minhas = jgCache.jogadas.filter(j => j.minha).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    document.getElementById('mjQtd').textContent = `· ${minhas.length} de ${jgCache.max} vagas usadas`;
+    const optF = cur => `<option value="">Escolher…</option>` + jgCache.funcoes.map(f => `<option value="${esc(f)}" ${f === cur ? 'selected' : ''}>${esc(curta(f))}</option>`).join('');
+    const linha = j => `<form class="mine-row ${j ? '' : 'vazio'}" data-id="${j ? esc(j.id) : ''}" novalidate>
+      ${j ? `<div class="th" style="background-image:url('${thumb(j.videoId)}')"></div>` : '<div class="th">vaga livre</div>'}
+      <label><span class="mk">Link do YouTube</span><input name="url" type="url" inputmode="url" placeholder="https://youtu.be/…" value="${j ? 'https://youtu.be/' + esc(j.videoId) : ''}" required></label>
+      <label><span class="mk">Do que se trata</span><input name="desc" maxlength="140" placeholder="Ex.: capa de 3 no último círculo" value="${j ? esc(j.desc) : ''}" required></label>
+      <label><span class="mk">Função na jogada</span><select name="funcao">${optF(j?.funcao)}</select></label>
+      <div class="mine-acts">${j ? '<button class="btn sm" type="submit">Salvar</button><button class="btn sm ghost" type="button" data-rm>Remover</button>' : '<button class="btn sm" type="submit">Postar</button>'}</div>
+    </form>`;
+    el.innerHTML = minhas.map(linha).join('') + (minhas.length < jgCache.max ? linha(null) : '');
+    el.querySelectorAll('form').forEach(f => {
+      f.addEventListener('submit', async e => {
+        e.preventDefault();
+        const body = { url: f.url.value.trim(), desc: f.desc.value.trim(), funcao: f.funcao.value };
+        const btn = f.querySelector('[type=submit]'); btn.disabled = true;
+        try {
+          if (f.dataset.id) { await api('PUT', '/api/jogadas/' + f.dataset.id, body); toast('Jogada atualizada.'); }
+          else { await api('POST', '/api/jogadas', body); toast('Jogada postada! A matilha já pode ver e curtir. 🔥'); }
+          loadMinhas();
+        } catch (err) { toast(err.message); btn.disabled = false; }
+      });
+      f.querySelector('[data-rm]')?.addEventListener('click', async () => {
+        if (!confirm('Remover esta jogada?')) return;
+        try { await api('DELETE', '/api/jogadas/' + f.dataset.id, {}); toast('Jogada removida.'); loadMinhas(); } catch (err) { toast(err.message); }
+      });
+    });
+    if (irParaMinhas) { irParaMinhas = false; setTimeout(() => document.getElementById('minhasJogadas').scrollIntoView({ behavior: 'smooth', block: 'start' }), 80); }
   }
 
   /* ---------- agenda (ADM) ---------- */

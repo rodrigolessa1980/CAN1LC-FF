@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/css/style.css?v=r8">
+  <link rel="stylesheet" href="/assets/css/style.css?v=r9">
 </head>
 <body>
 <div class="mobile-top">
@@ -38,6 +38,7 @@
         <div><span class="kicker">Área do membro</span><h1 class="display metal" id="hello">Painel</h1></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><a href="#perfil" class="btn ghost sm">Meu perfil</a><a href="#trilhas" class="btn sm">Vídeos das trilhas <span class="arrow">→</span></a></div>
       </div>
+      <div class="box" id="jgPainel"><h3>🔥 Jogadas recentes <a href="#jogadas" class="tag">Ver todas →</a></h3><div id="jgRecentes"></div></div>
       <div class="stats">
         <div class="stat emblem-card"><img id="sEmblem" alt="" hidden><div><small>Classe</small><b id="sClasse">—</b><span id="sFuncao"></span></div></div>
         <div class="stat"><small>Progresso nas trilhas</small><b id="sProg">0%</b><span id="sMods">0 de 0 módulos</span></div>
@@ -55,6 +56,11 @@
     <section class="view" id="v-perfil">
       <div class="topbar"><div><span class="kicker">Somente você vê e altera</span><h1 class="display metal">Meu perfil</h1></div>
         <span class="tag">🔒 Dados privados</span></div>
+      <div class="box" id="minhasJogadas">
+        <h3>Minhas jogadas <span class="muted" id="mjQtd" style="font-size:13px;font-weight:500;letter-spacing:0;text-transform:none"></span></h3>
+        <p class="muted" style="margin:-4px 0 16px;font-size:13px">Cole o link do YouTube das suas melhores jogadas (até 3). Toda a matilha vê em "Jogadas da matilha" e pode curtir 🔥.</p>
+        <div class="mine" id="mjLista"></div>
+      </div>
       <form id="perfilForm" novalidate>
       <div class="perfil-grid">
         <div class="box perfil-foto">
@@ -113,6 +119,14 @@
       <div id="tracks"></div>
     </section>
 
+    <!-- Jogadas da matilha -->
+    <section class="view" id="v-jogadas">
+      <div class="topbar"><div><span class="kicker">Área do membro</span><h1 class="display metal">Jogadas da matilha</h1></div>
+        <a href="#perfil" class="btn sm" id="jgPostar">+ Postar minha jogada</a></div>
+      <div class="jg-filt" id="jgFiltro"></div>
+      <div class="jg-grid" id="jgGrid"></div>
+    </section>
+
     <!-- Agenda -->
     <section class="view" id="v-agenda">
       <div class="topbar"><div><span class="kicker">Agenda e presença</span><h1 class="display metal">Treinos e scrims</h1></div></div>
@@ -148,7 +162,7 @@
   </main>
 </div>
 <script src="/assets/js/common.js"></script>
-<script src="/assets/js/shell.js?v=r1"></script>
-<script src="/assets/js/member.js?v=r4"></script>
+<script src="/assets/js/shell.js?v=r2"></script>
+<script src="/assets/js/member.js?v=r5"></script>
 </body>
 </html>

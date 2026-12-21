@@ -16,6 +16,7 @@ window.Shell = (() => {
     avisos: '<path d="M4 4h16v12H5.17L4 17.17z"/><path d="M8 9h8M8 12h5"/>',
     galeria: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/>',
     video: '<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/>',
+    jogadas: '<path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/>',
     site: '<path d="M3 12l9-9 9 9M5 10v10h14V10"/>',
     sair: '<path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/>'
   };
