@@ -205,6 +205,7 @@ const DESLIGAR = [
 const RENOMEAR = [
   { versao: 'renome-rless-2026-12-17', de: 'Rless', para: 'DOGFather RL' },
   { versao: 'renome-dogfather-2026-12-17b', de: 'DOGFather RL', para: 'DOGfather RL' },
+  { versao: 'renome-chefe-soneca-2026-12-21', de: 'CHEFE', para: 'SONECA' },
 ];
 function applySeeds() {
   let changed = false;
