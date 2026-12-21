@@ -745,7 +745,8 @@ app.get('/api/me/honra', auth, (req, res) => {
 
 app.get('/api/trilhas', auth, ativo, (req, res) => {
   const mine = new Set(db.progress.filter(p => p.userId === req.user.id).map(p => p.moduleId));
-  res.json({ funcao: req.user.funcao, funcoes: req.user.funcoes || [], trilhas: trilhasDo(req.user).map(t => ({ ...t, modulos: t.modulos.map(m => ({ ...m, ...textoAula(m), concluido: mine.has(m.id), video: db.videos[m.id]?.videoId || null })) })) });
+  res.json({ funcao: req.user.funcao, funcoes: req.user.funcoes || [], // na área de membros só aparecem aulas com vídeo vinculado (e trilhas que tenham ao menos uma)
+    trilhas: trilhasDo(req.user).map(t => ({ ...t, modulos: t.modulos.filter(m => db.videos[m.id]?.videoId).map(m => ({ ...m, ...textoAula(m), concluido: mine.has(m.id), video: db.videos[m.id].videoId })) })).filter(t => t.modulos.length) });
 });
 
 app.post('/api/trilhas/progresso', auth, ativo, (req, res) => {
