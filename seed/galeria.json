@@ -1,154 +1,171 @@
 {
- "versao": "galeria-2026-12-21c",
- "itens": [
-  {
-   "nick": "BOLT",
-   "classe": "DOG",
-   "legenda": "Competidor fixo",
-   "foto": "/assets/galeria/bolt.jpg"
-  },
-  {
-   "nick": "LUA",
-   "classe": "CAT",
-   "legenda": "Competidora fixa",
-   "foto": "/assets/galeria/lua.jpg"
-  },
-  {
-   "nick": "MARIA",
-   "classe": "CAT",
-   "legenda": "Competidora fixa",
-   "foto": "/assets/galeria/maria.jpg"
-  },
-  {
-   "nick": "OLÍVIA",
-   "classe": "CAT",
-   "legenda": "Competidora fixa",
-   "foto": "/assets/galeria/olivia.jpg"
-  },
-  {
-   "nick": "Sasa",
-   "classe": "CAT",
-   "legenda": "Competidora fixa",
-   "foto": "/assets/galeria/sasa.jpg"
-  },
-  {
-   "nick": "TRANS",
-   "classe": "CAT",
-   "legenda": "Competidora fixa",
-   "foto": "/assets/galeria/trans.jpg"
-  },
-  {
-   "nick": "Sol",
-   "classe": "CAT",
-   "legenda": "Competidora fixa",
-   "foto": "/assets/galeria/sol.jpg"
-  },
-  {
-   "nick": "PÃO",
-   "classe": "DOG",
-   "legenda": "Competidor fixo",
-   "foto": "/assets/galeria/pao.jpg"
-  },
-  {
-   "nick": "BYGOD",
-   "classe": "DOG",
-   "legenda": "Competidor fixo",
-   "foto": "/assets/galeria/bygod.jpg"
-  },
-  {
-   "nick": "CRISLAN",
-   "classe": "DOG",
-   "legenda": "Competidor fixo",
-   "foto": "/assets/galeria/crislan.jpg"
-  },
-  {
-   "nick": "LARA",
-   "classe": "CAT",
-   "legenda": "Competidora fixa",
-   "foto": "/assets/galeria/lara.jpg"
-  },
-  {
-   "nick": "RAFA",
-   "classe": "CAT",
-   "legenda": "Competidora fixa",
-   "foto": "/assets/galeria/rafa-2.jpg"
-  },
-  {
-   "nick": "PAPAKILL",
-   "classe": "DOG",
-   "legenda": "Competidor fixo",
-   "foto": "/assets/galeria/papakill.jpg"
-  },
-  {
-   "nick": "TAVIN",
-   "classe": "DOG",
-   "legenda": "Competidor fixo",
-   "foto": "/assets/galeria/tavin.jpg"
-  },
-  {
-   "nick": "DEUSA",
-   "classe": "CAT",
-   "legenda": "Competidora fixa",
-   "foto": "/assets/galeria/deusa.jpg"
-  },
-  {
-   "nick": "NEGO",
-   "classe": "DOG",
-   "legenda": "Competidor fixo",
-   "foto": "/assets/galeria/nego.jpg"
-  },
-  {
-   "nick": "DOGfather RL",
-   "classe": "DOG",
-   "legenda": "Competidor fixo",
-   "foto": "/assets/galeria/rless-dogfather.jpg"
-  },
-  {
-   "nick": "PVZINX",
-   "classe": "DOG",
-   "legenda": "Competidor fixo",
-   "foto": "/assets/galeria/pvzinx.jpg"
-  },
-  {
-   "nick": "SONECA",
-   "classe": "DOG",
-   "legenda": "Competidor fixo",
-   "foto": "/assets/galeria/soneca.jpg"
-  }
- ],
- "remover": [
-  {
-   "nick": "CARLOS",
-   "foto": "/assets/galeria/carlos.jpg"
-  },
-  {
-   "nick": "LANYXZ",
-   "foto": "/assets/galeria/lanyxz.jpg"
-  },
-  {
-   "nick": "SONECA",
-   "foto": "/assets/galeria/chefe.jpg"
-  },
-  {
-   "nick": "CHEFE",
-   "foto": "/assets/galeria/chefe.jpg"
-  }
- ],
- "trocar": [
-  {
-   "nick": "RAFA",
-   "de": "/assets/galeria/rafa.jpg",
-   "para": "/assets/galeria/rafa-2.jpg"
-  },
-  {
-   "nick": "DOGfather RL",
-   "de": "/assets/galeria/rless.jpg",
-   "para": "/assets/galeria/rless-dogfather.jpg"
-  },
-  {
-   "nick": "DOGfather RL",
-   "de": "/assets/galeria/rless-father.jpg",
-   "para": "/assets/galeria/rless-dogfather.jpg"
-  }
- ]
+  "versao": "galeria-2026-12-23",
+  "itens": [
+    {
+      "nick": "BOLT",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/bolt.jpg"
+    },
+    {
+      "nick": "LUA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/lua.jpg"
+    },
+    {
+      "nick": "MARIA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/maria.jpg"
+    },
+    {
+      "nick": "OLÍVIA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/olivia-2.jpg"
+    },
+    {
+      "nick": "Sasa",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/sasa.jpg"
+    },
+    {
+      "nick": "TRANS",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/trans.jpg"
+    },
+    {
+      "nick": "Sol",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/sol.jpg"
+    },
+    {
+      "nick": "PÃO",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/pao.jpg"
+    },
+    {
+      "nick": "BYGOD",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/bygod.jpg"
+    },
+    {
+      "nick": "CRISLAN",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/crislan.jpg"
+    },
+    {
+      "nick": "LARA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/lara.jpg"
+    },
+    {
+      "nick": "RAFA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/rafa-2.jpg"
+    },
+    {
+      "nick": "PAPAKILL",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/papakill.jpg"
+    },
+    {
+      "nick": "TAVIN",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/tavin.jpg"
+    },
+    {
+      "nick": "DEUSA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/deusa.jpg"
+    },
+    {
+      "nick": "NEGO",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/nego.jpg"
+    },
+    {
+      "nick": "DOGfather RL",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/rless-dogfather.jpg"
+    },
+    {
+      "nick": "PVZINX",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/pvzinx.jpg"
+    },
+    {
+      "nick": "SONECA",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/soneca.jpg"
+    },
+    {
+      "nick": "ASTROTZX",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/astrotzx.jpg"
+    },
+    {
+      "nick": "CARLOS",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/carlos-2.jpg"
+    }
+  ],
+  "remover": [
+    {
+      "nick": "CARLOS",
+      "foto": "/assets/galeria/carlos.jpg"
+    },
+    {
+      "nick": "LANYXZ",
+      "foto": "/assets/galeria/lanyxz.jpg"
+    },
+    {
+      "nick": "SONECA",
+      "foto": "/assets/galeria/chefe.jpg"
+    },
+    {
+      "nick": "CHEFE",
+      "foto": "/assets/galeria/chefe.jpg"
+    }
+  ],
+  "trocar": [
+    {
+      "nick": "RAFA",
+      "de": "/assets/galeria/rafa.jpg",
+      "para": "/assets/galeria/rafa-2.jpg"
+    },
+    {
+      "nick": "DOGfather RL",
+      "de": "/assets/galeria/rless.jpg",
+      "para": "/assets/galeria/rless-dogfather.jpg"
+    },
+    {
+      "nick": "DOGfather RL",
+      "de": "/assets/galeria/rless-father.jpg",
+      "para": "/assets/galeria/rless-dogfather.jpg"
+    },
+    {
+      "nick": "OLÍVIA",
+      "de": "/assets/galeria/olivia.jpg",
+      "para": "/assets/galeria/olivia-2.jpg"
+    }
+  ]
 }
