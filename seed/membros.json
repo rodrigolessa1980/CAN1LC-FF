@@ -1,5 +1,5 @@
 {
-  "versao": "membros-2026-12-14",
+  "versao": "membros-2026-12-25",
   "senhaPadraoHash": "$2a$10$hlLdZWiYDmK8KSjsOHQMAOJX.Xlz9PHpRMU/YYQZRaJYqEs5GPSB6",
   "usuarios": [
     {
@@ -176,6 +176,11 @@
     {
       "nick": "LUA",
       "classe": "CAT",
+      "role": "membro"
+    },
+    {
+      "nick": "NESCAU",
+      "classe": "DOG",
       "role": "membro"
     }
   ]
