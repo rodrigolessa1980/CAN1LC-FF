@@ -1,5 +1,5 @@
 {
-  "versao": "galeria-2026-12-23b",
+  "versao": "galeria-2026-12-25",
   "itens": [
     {
       "nick": "BOLT",
@@ -132,6 +132,12 @@
       "classe": "DOG",
       "legenda": "Competidor fixo",
       "foto": "/assets/galeria/ghost.jpg"
+    },
+    {
+      "nick": "NANA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/nana.jpg"
     }
   ],
   "remover": [
