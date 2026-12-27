@@ -208,6 +208,21 @@ const RENOMEAR = [
   { versao: 'renome-chefe-soneca-2026-12-21', de: 'CHEFE', para: 'SONECA' },
   { versao: 'renome-ghost-2026-12-23', de: 'DOG GHOST', para: 'GHOST' },
 ];
+// REGRA: todo membro com foto na galeria tem conta, pronta para o primeiro acesso (senha padrão 123456, troca obrigatória)
+let HASH_PADRAO = null;
+const hashPadrao = () => HASH_PADRAO || (HASH_PADRAO = (SEED_MEMBROS && SEED_MEMBROS.senhaPadraoHash) || bcrypt.hashSync('123456', 12));
+function contaDaGaleria(nick, classe) {
+  if (!nick || db.users.some(u => nickKey(u.nickname) === nickKey(nick))) return null;
+  const u = {
+    id: 'seed-u-' + crypto.createHash('sha256').update('user:' + nickKey(nick)).digest('hex').slice(0, 20),
+    email: '', nickname: nick, passwordHash: hashPadrao(), mustChange: true,
+    classe: ['DOG', 'CAT'].includes(classe) ? classe : 'DOG', funcao: 'Ainda não definida', funcoes: [], uid: '', dispositivo: '',
+    role: 'membro', status: 'ativo', publico: false, createdAt: now(), approvedAt: now(), origem: 'galeria'
+  };
+  db.users.push(u);
+  for (const g of db.galeria) if (nickKey(g.nick) === nickKey(nick) && !g.userId) g.userId = u.id;
+  return u;
+}
 function applySeeds() {
   let changed = false;
   if (!Array.isArray(db.seeds)) db.seeds = [];
@@ -311,6 +326,12 @@ function applySeeds() {
     }
     db.seeds.push(SEED_GALERIA.versao);
     changed = true;
+  }
+  // contas para quem já está na galeria e ainda não tem (aplicado uma vez por versão da galeria)
+  const verContas = 'contas-galeria:' + (SEED_GALERIA ? SEED_GALERIA.versao : '0');
+  if (!db.seeds.includes(verContas)) {
+    for (const g of db.galeria) if (contaDaGaleria(g.nick, g.classe)) changed = true;
+    db.seeds.push(verContas); changed = true;
   }
   return changed;
 }
@@ -1085,8 +1106,11 @@ app.post('/api/admin/galeria', auth, staff, async (req, res) => {
     if (!g.nick) throw Object.assign(new Error('Informe o nickname.'), { status: 400 });
     if (!b.foto) throw Object.assign(new Error('Escolha uma foto.'), { status: 400 });
     const f = await guardarFoto(b.foto); g.foto = f.url; g.arquivo = f.arquivo;
-    db.galeria.push(g); audit(req.user.id, 'galeria_add', g.nick); save();
-    res.status(201).json({ item: g });
+    db.galeria.push(g); audit(req.user.id, 'galeria_add', g.nick);
+    const conta = contaDaGaleria(g.nick, g.classe);
+    if (conta) { g.userId = conta.id; audit(req.user.id, 'conta_pela_galeria', conta.nickname); }
+    save();
+    res.status(201).json({ item: g, contaCriada: conta ? conta.nickname : null });
   } catch (e) { res.status(e.status || 500).json({ error: e.message || 'Erro ao salvar.' }); }
 });
 app.patch('/api/admin/galeria/:id', auth, staff, async (req, res) => {

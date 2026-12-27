@@ -308,8 +308,11 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
     if (!gEdit && !gFoto) return msg(gMsg, 'Escolha uma foto.');
     gSalvar.disabled = true;
     try {
-      if (gEdit) await api('PATCH', '/api/admin/galeria/' + gEdit.id, body); else await api('POST', '/api/admin/galeria', body);
-      gDlg.close(); toast('Galeria atualizada.'); loadGaleria();
+      let r = null;
+      if (gEdit) await api('PATCH', '/api/admin/galeria/' + gEdit.id, body); else r = await api('POST', '/api/admin/galeria', body);
+      gDlg.close();
+      toast(r && r.contaCriada ? `Foto adicionada e conta de ${r.contaCriada} criada: primeiro acesso com o nick e a senha 123456.` : 'Galeria atualizada.');
+      loadGaleria();
     } catch (err) { msg(gMsg, err.message); }
     gSalvar.disabled = false;
   });
@@ -406,7 +409,7 @@ const comTag = (classe, nick) => { nick = String(nick || ''); classe = String(cl
   }
 
   /* ---------- auditoria ---------- */
-  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', honra_publish: 'Publicou Pontos de Honra', honra_delete: 'Excluiu Pontos de Honra', galeria_add: 'Adicionou foto à galeria', aviso_email: 'Enviou aviso por e-mail', perfil_foto: 'Trocou a foto de perfil', galeria_edit: 'Editou foto da galeria', galeria_delete: 'Excluiu foto da galeria', admin_reset_password: 'Redefiniu senha', primeiro_acesso: 'Concluiu o primeiro acesso', email_confirmado: 'Confirmou o e-mail', reset_solicitado: 'Pediu recuperação de senha', senha_redefinida: 'Redefiniu a senha por e-mail', seed_membros: 'Contas da guilda criadas', video_remove: 'Removeu vídeo', aula_texto: 'Editou título/descrição de aula', jogada_remove: 'Removeu jogada de membro', jogada_destaque: 'Marcou Jogada da semana' };
+  const ACT = { login: 'Login', register: 'Novo cadastro', seed_admin: 'Admin inicial criado', profile_update: 'Atualizou perfil', password_change: 'Trocou senha', admin_update_user: 'Alterou membro', admin_create_user: 'Cadastrou membro', application: 'Nova candidatura', application_update: 'Avaliou candidatura', agenda_create: 'Criou treino', agenda_update: 'Atualizou treino', video_set: 'Vinculou vídeo', honra_publish: 'Publicou Pontos de Honra', honra_delete: 'Excluiu Pontos de Honra', galeria_add: 'Adicionou foto à galeria', aviso_email: 'Enviou aviso por e-mail', perfil_foto: 'Trocou a foto de perfil', galeria_edit: 'Editou foto da galeria', galeria_delete: 'Excluiu foto da galeria', admin_reset_password: 'Redefiniu senha', primeiro_acesso: 'Concluiu o primeiro acesso', email_confirmado: 'Confirmou o e-mail', reset_solicitado: 'Pediu recuperação de senha', senha_redefinida: 'Redefiniu a senha por e-mail', seed_membros: 'Contas da guilda criadas', video_remove: 'Removeu vídeo', aula_texto: 'Editou título/descrição de aula', jogada_remove: 'Removeu jogada de membro', jogada_destaque: 'Marcou Jogada da semana', conta_pela_galeria: 'Conta criada pela foto da galeria' };
   async function loadAudit() {
     const { eventos } = await api('GET', '/api/admin/auditoria');
     logBody.innerHTML = eventos.map(e => `<tr><td class="muted">${fmt(e.at)}</td><td>${esc(e.actor)}</td><td>${esc(ACT[e.action] || e.action)}${e.detail && typeof e.detail === 'object' ? ` <small class="muted">${esc(Object.entries(e.detail).map(([k, v]) => k + ': ' + v).join(', '))}</small>` : ''}</td><td>${esc(e.target || '')}</td></tr>`).join('');
