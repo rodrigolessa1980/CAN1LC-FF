@@ -740,3 +740,13 @@ span.jg-fire { cursor: default; }
 .nav .brand, .nav-social, #navCta { flex-shrink: 0; }
 .nav-links a, #navCta { white-space: nowrap; }
 @media (min-width: 1241px) and (max-width: 1599px) { .nav .wrap { gap: 20px; } .nav-links { gap: 15px; } .nav-links a { letter-spacing: .13em; } }
+
+/* cores oficiais das redes */
+.sc-ig, .sc-tt { color: #fff !important; }
+.sc-ig { background: radial-gradient(circle at 30% 107%, #fdf497 0%, #fdf497 5%, #fd5949 45%, #d6249f 60%, #285AEB 90%) !important; border-color: transparent !important; }
+.sc-tt { background: #000 !important; border-color: #2a2a2e !important; }
+.sc-tt svg { filter: drop-shadow(-1.4px -1.2px 0 #25F4EE) drop-shadow(1.4px 1.2px 0 #FE2C55); }
+.nav-social .sc-ig:hover { box-shadow: 0 6px 20px rgba(214, 36, 159, .55); filter: brightness(1.08); }
+.nav-social .sc-tt:hover { box-shadow: -3px -2px 0 rgba(37, 244, 238, .55), 3px 2px 0 rgba(254, 44, 85, .55); border-color: #444 !important; }
+.ft-social i { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; border: 1px solid transparent; flex: none; }
+.ft-social i svg { width: 16px; height: 16px; }
