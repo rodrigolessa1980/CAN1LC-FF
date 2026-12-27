@@ -290,7 +290,7 @@ h3 { font: 700 1.05rem/1.3 var(--body); letter-spacing: .02em; margin: 0 0 8px; 
 
 /* ---------- rodapé ---------- */
 .footer { border-top: 1px solid var(--line); padding: 70px 0 40px; background: var(--ink); }
-.footer .top { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 40px; padding-bottom: 50px; border-bottom: 1px solid var(--line); }
+.footer .top { display: grid; grid-template-columns: 1.4fr 1fr 1fr 1fr; gap: 40px; padding-bottom: 50px; border-bottom: 1px solid var(--line); }
 .footer h4 { font: 700 10px/1 var(--body); letter-spacing: .3em; text-transform: uppercase; color: var(--red-hot); margin: 0 0 18px; }
 .footer a { display: block; color: var(--muted); font-size: 14px; padding: 4px 0; }
 .footer a:hover { color: #fff; }
@@ -721,3 +721,22 @@ img, video, iframe { max-width: 100%; }
 
 .jg-home-ft { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap; margin-top: 28px; }
 span.jg-fire { cursor: default; }
+
+/* redes sociais no cabeçalho */
+.nav-social { display: flex; gap: 8px; margin-left: -6px; }
+.nav-social a { width: 38px; height: 38px; display: grid; place-items: center; border: 1px solid var(--line-2); border-radius: var(--radius); color: #fff; background: rgba(139, 61, 255, .08); transition: all .2s var(--ease); }
+.nav-social a:hover { border-color: #a76bff; background: rgba(139, 61, 255, .3); transform: translateY(-2px); box-shadow: 0 6px 18px rgba(139, 61, 255, .35); }
+.ft-social { display: flex !important; align-items: center; gap: 10px; }
+.ft-arroba { display: block; margin-top: 6px; font-size: 12px; color: #a76bff; letter-spacing: .04em; }
+@media (max-width: 1240px) {
+  .nav-links { display: none; position: absolute; top: 76px; left: 0; right: 0; flex-direction: column; gap: 0; background: rgba(5,5,6,.97); border-bottom: 1px solid var(--line); padding: 10px 24px 20px; }
+  .nav-links.open { display: flex; }
+  .nav-links a { padding: 16px 0; border-bottom: 1px solid var(--line); }
+  .burger { display: grid; place-items: center; margin-left: 0; }
+  .nav-social { margin-left: auto; }
+}
+@media (max-width: 1080px) { .nav .btn { display: none; } }
+@media (max-width: 380px) { .nav-social a { width: 36px; height: 36px; } .nav-social { gap: 6px; } }
+.nav .brand, .nav-social, #navCta { flex-shrink: 0; }
+.nav-links a, #navCta { white-space: nowrap; }
+@media (min-width: 1241px) and (max-width: 1599px) { .nav .wrap { gap: 20px; } .nav-links { gap: 15px; } .nav-links a { letter-spacing: .13em; } }
