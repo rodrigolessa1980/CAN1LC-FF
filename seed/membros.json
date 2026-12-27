@@ -1,5 +1,5 @@
 {
-  "versao": "membros-2026-12-25",
+  "versao": "membros-2026-12-27",
   "senhaPadraoHash": "$2a$10$hlLdZWiYDmK8KSjsOHQMAOJX.Xlz9PHpRMU/YYQZRaJYqEs5GPSB6",
   "usuarios": [
     {
@@ -181,6 +181,36 @@
     {
       "nick": "NESCAU",
       "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "ASTROTZX",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "GENIN",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "HINATA",
+      "classe": "CAT",
+      "role": "membro"
+    },
+    {
+      "nick": "LORD",
+      "classe": "DOG",
+      "role": "membro"
+    },
+    {
+      "nick": "MÍSTICA",
+      "classe": "CAT",
+      "role": "membro"
+    },
+    {
+      "nick": "NANA",
+      "classe": "CAT",
       "role": "membro"
     }
   ]

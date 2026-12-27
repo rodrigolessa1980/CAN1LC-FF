@@ -235,6 +235,25 @@ function applySeeds() {
     changed = true;
   }
   if (ADMIN_EMAIL && db.users.some(u => u.id === ADMIN_ID) && !db.seeds.includes('admin-inicial')) { db.seeds.push('admin-inicial'); changed = true; }
+  // contas repetidas com o mesmo nick (corrida entre instâncias): fica a conta já usada, saem as cópias nunca acessadas
+  {
+    const grupos = new Map();
+    for (const u of db.users) { const k = nickKey(u.nickname); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(u); }
+    const nota = u => (u.mustChange ? 0 : 8) + (u.email ? 4 : 0) + (u.status === 'ativo' ? 2 : 0) + (u.role === 'adm' ? 1 : 0);
+    const fora = new Map();
+    for (const [, us] of grupos) {
+      if (us.length < 2) continue;
+      us.sort((a, b) => nota(b) - nota(a) || String(a.createdAt).localeCompare(String(b.createdAt)) || String(a.id).localeCompare(String(b.id)));
+      for (const d of us.slice(1)) fora.set(d.id, us[0].id);
+    }
+    if (fora.size) {
+      db.users = db.users.filter(u => !fora.has(u.id));
+      for (const j of db.jogadas || []) { if (fora.has(j.userId)) j.userId = fora.get(j.userId); j.fogo = [...new Set((j.fogo || []).map(x => fora.get(x) || x))]; }
+      for (const g of db.galeria || []) if (fora.has(g.userId)) g.userId = fora.get(g.userId);
+      for (const p of db.progress || []) if (fora.has(p.userId)) p.userId = fora.get(p.userId);
+      changed = true;
+    }
+  }
   // contas da guilda (seed/membros.json): aplicado uma única vez por versão
   if (SEED_MEMBROS && !db.seeds.includes(SEED_MEMBROS.versao)) {
     for (const m of SEED_MEMBROS.usuarios) {
@@ -242,7 +261,9 @@ function applySeeds() {
       if (porEmail) { Object.assign(porEmail, { nickname: m.nick, classe: m.classe, role: m.role }); continue; }
       if (db.users.some(u => nickKey(u.nickname) === nickKey(m.nick))) continue;
       db.users.push({
-        id: id(), email: m.email || '', nickname: m.nick, passwordHash: SEED_MEMBROS.senhaPadraoHash, mustChange: true,
+        // id fixo por nick: várias instâncias aplicando o seed ao mesmo tempo geram a MESMA conta (sem duplicar)
+        id: 'seed-u-' + crypto.createHash('sha256').update('user:' + nickKey(m.nick)).digest('hex').slice(0, 20),
+        email: m.email || '', nickname: m.nick, passwordHash: SEED_MEMBROS.senhaPadraoHash, mustChange: true,
         classe: m.classe, funcao: 'Ainda não definida', funcoes: [], uid: '', dispositivo: '', role: m.role, status: 'ativo',
         publico: false, createdAt: now(), approvedAt: now()
       });

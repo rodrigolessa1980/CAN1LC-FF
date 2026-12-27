@@ -1,5 +1,5 @@
 {
-  "versao": "galeria-2026-12-25",
+  "versao": "galeria-2026-12-27",
   "itens": [
     {
       "nick": "BOLT",
@@ -138,6 +138,36 @@
       "classe": "CAT",
       "legenda": "Competidora fixa",
       "foto": "/assets/galeria/nana.jpg"
+    },
+    {
+      "nick": "ARCANJO",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/arcanjo.jpg"
+    },
+    {
+      "nick": "GENIN",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/genin.jpg"
+    },
+    {
+      "nick": "HINATA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/hinata.jpg"
+    },
+    {
+      "nick": "LORD",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/lord.jpg"
+    },
+    {
+      "nick": "MÍSTICA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/mistica.jpg"
     }
   ],
   "remover": [
