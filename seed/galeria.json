@@ -1,5 +1,5 @@
 {
-  "versao": "galeria-2026-12-27",
+  "versao": "galeria-2027-01-01",
   "itens": [
     {
       "nick": "BOLT",
@@ -168,6 +168,66 @@
       "classe": "CAT",
       "legenda": "Competidora fixa",
       "foto": "/assets/galeria/mistica.jpg"
+    },
+    {
+      "nick": "DEUS",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/deus.jpg"
+    },
+    {
+      "nick": "FLÁVIA",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/flavia.jpg"
+    },
+    {
+      "nick": "GB",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/gb.jpg"
+    },
+    {
+      "nick": "HENRIQUE",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/henrique.jpg"
+    },
+    {
+      "nick": "IAMAGUTI",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/iamaguti.jpg"
+    },
+    {
+      "nick": "JENNIE",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/jennie.jpg"
+    },
+    {
+      "nick": "LÊ",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/le.jpg"
+    },
+    {
+      "nick": "PSICO",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/psico.jpg"
+    },
+    {
+      "nick": "SAORI",
+      "classe": "CAT",
+      "legenda": "Competidora fixa",
+      "foto": "/assets/galeria/saori.jpg"
+    },
+    {
+      "nick": "YUKY",
+      "classe": "DOG",
+      "legenda": "Competidor fixo",
+      "foto": "/assets/galeria/yuky.jpg"
     }
   ],
   "remover": [
